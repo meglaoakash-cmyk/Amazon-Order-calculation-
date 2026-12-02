@@ -1,0 +1,2299 @@
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Order Requirement</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; background: #F1F5F9; color: #0F172A; font-size: 13px; }
+    button, input, select { font-family: Arial, Helvetica, sans-serif; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #5EEAD4; outline-offset: 1px; }
+
+    /* Header & Tabs */
+    .top-header {
+      background: #0F172A; height: 56px; padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .app-title { color: #FFFFFF; font-size: 16pt; font-weight: bold; white-space: nowrap; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .master-chip {
+      color: #FFFFFF; font-size: 9pt; font-weight: bold; padding: 5px 10px;
+      border-radius: 999px; white-space: nowrap;
+    }
+    .chip-ok { background: #0F766E; }
+    .chip-empty { background: #B45309; }
+
+    .tab-bar {
+      background: #1E293B; height: 44px; padding: 0 16px;
+      display: flex; align-items: stretch; overflow-x: auto; white-space: nowrap;
+    }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 3px solid transparent;
+      color: #FFFFFF; font-size: 13px; padding: 0 14px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .tab-btn:hover { background: #334155; }
+    .tab-btn.active { background: #0F766E; font-weight: bold; border-bottom: 3px solid #5EEAD4; }
+    .tab-badge {
+      background: #DC2626; color: #FFFFFF; font-size: 10px; font-weight: bold;
+      border-radius: 999px; padding: 1px 6px; line-height: 14px;
+    }
+
+    .calc-progress-wrap { height: 3px; background: #CBD5E1; width: 100%; overflow: hidden; }
+    .calc-progress-bar { height: 100%; width: 45%; background: #0F766E; animation: slide 0.9s infinite linear; }
+    @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+
+    /* Layout & Cards */
+    .main-container { max-width: 1600px; margin: 0 auto; padding: 16px; }
+    .page-title-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 8px;
+    }
+    .page-title { font-size: 14pt; font-weight: bold; color: #1F3864; margin: 0; }
+    .note-strip {
+      background: #E2E8F0; color: #475569; font-size: 9pt; padding: 7px 10px;
+      border-radius: 4px; margin-bottom: 14px;
+    }
+    .card {
+      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .card-header-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px;
+    }
+    .section-title { font-size: 11pt; font-weight: bold; color: #1F3864; margin: 0; }
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    /* Buttons */
+    .btn-primary {
+      background: #0F766E; color: #FFFFFF; border: none; height: 36px; padding: 0 14px;
+      border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+    .btn-primary:hover { background: #115E59; }
+    .btn-secondary {
+      background: #FFFFFF; color: #0F766E; border: 1px solid #0F766E; height: 32px;
+      padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+    .btn-secondary:hover { background: #F0FDFA; }
+    .btn-danger {
+      background: #B91C1C; color: #FFFFFF; border: none; height: 32px; padding: 0 12px;
+      border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;
+    }
+    .btn-danger:hover { background: #991B1B; }
+
+    /* Inputs */
+    .yellow-input {
+      background: #FFF2CC; color: #0000FF; border: 1px solid #E0C97A;
+      height: 30px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: bold;
+    }
+    .excess-label { font-size: 9pt; font-weight: bold; color: #1F3864; }
+    .manual-override-label { font-size: 9pt; font-weight: bold; color: #B45309; }
+
+    /* Tables */
+    .table-scroll { overflow: auto; border: 1px solid #D9D9D9; max-height: 520px; position: relative; }
+    table.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 10pt; }
+    table.data-table thead th {
+      background: #1F3864; color: #FFFFFF; font-weight: bold; font-size: 10pt;
+      height: 32px; padding: 4px 8px; border-right: 1px solid #334E7D; border-bottom: 1px solid #1F3864;
+      position: sticky; top: 0; z-index: 3; white-space: nowrap;
+    }
+    table.data-table.teal-header thead th { background: #0F766E; border-right: 1px solid #149187; border-bottom-color: #0F766E; }
+    table.data-table tbody td {
+      height: 28px; padding: 3px 8px; border-right: 1px solid #D9D9D9; border-bottom: 1px solid #D9D9D9;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    table.data-table tbody tr:hover td { background: #F1F5F9; }
+    table.data-table tbody tr.total-row td {
+      background: #D9E1F2; font-weight: bold; position: sticky; top: 32px; z-index: 2;
+      border-bottom: 2px solid #94A3B8;
+    }
+    table.data-table tbody tr.row-not-found td { background: #FEF2F2; }
+    table.data-table tbody tr.row-pocketing td { background: #FFFBEB; }
+
+    .text-left { text-align: left; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .col-no { color: #64748B; text-align: center; width: 48px; }
+    .meta-cell { color: #64748B; font-size: 9pt; }
+
+    /* Pills & Alerts */
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 9pt; font-weight: bold; }
+    .pill-ok { background: #DCFCE7; color: #166534; }
+    .pill-err { background: #FEE2E2; color: #991B1B; }
+    .pill-grey { background: #E2E8F0; color: #475569; }
+    .pill-main { background: #CCFBF1; color: #115E59; }
+    .pill-pkt { background: #FEF3C7; color: #92400E; }
+
+    .alert-err {
+      background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B;
+      padding: 10px 12px; border-radius: 6px; font-size: 11pt; margin-bottom: 12px;
+    }
+    .alert-ok {
+      background: #DCFCE7; border: 1px solid #86EFAC; color: #166534;
+      padding: 10px 12px; border-radius: 6px; font-size: 10pt; margin-bottom: 12px;
+    }
+    .alert-warn {
+      background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E;
+      padding: 10px 12px; border-radius: 6px; font-size: 10pt; margin-bottom: 12px;
+    }
+    .empty-msg { text-align: center; color: #64748B; padding: 20px; font-size: 10pt; }
+
+    /* Order Input 2-column layout */
+    .order-layout { display: flex; gap: 16px; align-items: flex-start; }
+    .order-left { flex: 1 1 70%; min-width: 0; }
+    .order-right { flex: 0 0 320px; position: sticky; top: 12px; }
+    @media (max-width: 1100px) {
+      .order-layout { flex-direction: column; }
+      .order-right { width: 100%; position: static; }
+    }
+
+    .side-card {
+      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px;
+      overflow: hidden; margin-bottom: 14px;
+    }
+    .side-card-head {
+      background: #1E293B; color: #FFFFFF; font-size: 10pt; font-weight: bold;
+      padding: 8px 12px;
+    }
+    .side-card-body { padding: 12px; }
+    .kv-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 0; border-bottom: 1px solid #F1F5F9; font-size: 10pt;
+    }
+    .kv-row:last-child { border-bottom: none; }
+
+    .cell-input {
+      width: 100%; height: 26px; border: 1px solid transparent; background: transparent;
+      color: #0000FF; font-size: 10pt; padding: 0 4px;
+    }
+    .cell-input:focus { border-color: #0F766E; background: #FFFFFF; }
+    .cell-input.invalid { border: 1px solid #DC2626 !important; background: #FEF2F2; }
+
+    /* Thread split */
+    .thread-split { display: flex; flex-direction: column; gap: 16px; }
+    @media (min-width: 1500px) {
+      .thread-split { flex-direction: row; align-items: flex-start; }
+      .thread-main { flex: 0 0 72%; min-width: 0; }
+      .thread-side { flex: 1 1 28%; min-width: 0; }
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #0F766E; border-radius: 6px; height: 120px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; color: #0F766E; font-weight: bold; background: #F8FAFC; margin-bottom: 14px;
+    }
+    .dropzone:hover { background: #F0FDFA; }
+
+    .app-footer {
+      text-align: center; color: #64748B; font-size: 9pt; padding: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div style="padding:24px;font-family:Arial,sans-serif;color:#1F3864;">Loading Master Order Requirement...</div>
+  </div>
+
+  <!-- Libraries via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+
+  <script>
+  (function () {
+    if (!window.React || !window.ReactDOM || !window.XLSX || !window.ExcelJS) {
+      document.getElementById('root').innerHTML =
+        '<div style="max-width:720px;margin:40px auto;padding:20px;background:#FEF2F2;border:1px solid #FCA5A5;border-radius:6px;font-family:Arial,sans-serif;color:#991B1B;">' +
+        '<b>Could not load required browser libraries.</b><br/><br/>Please connect to the internet once when opening this HTML file so Chrome/Edge can load React, SheetJS, and ExcelJS from the CDN.' +
+        '</div>';
+      return;
+    }
+
+    var React = window.React;
+    var ReactDOM = window.ReactDOM;
+    var XLSX = window.XLSX;
+    var ExcelJS = window.ExcelJS;
+    var h = React.createElement;
+    var useState = React.useState;
+    var useEffect = React.useEffect;
+    var useMemo = React.useMemo;
+    var useRef = React.useRef;
+
+    // ============================================================
+    // 1. INDEXEDDB + LOCALSTORAGE FALLBACK
+    // ============================================================
+    var DB_NAME = 'MasterOrderReqSingleFileDB';
+    var STORE = 'kv';
+    function openDB() {
+      return new Promise(function (resolve, reject) {
+        if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+        var req = window.indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+    }
+    function dbGet(key) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(STORE, 'readonly');
+          var req = tx.objectStore(STORE).get(key);
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }).catch(function () {
+        try {
+          var raw = localStorage.getItem('mor_' + key);
+          return raw ? JSON.parse(raw) : undefined;
+        } catch (e) { return undefined; }
+      });
+    }
+    function dbSet(key, val) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(STORE, 'readwrite');
+          var req = tx.objectStore(STORE).put(val, key);
+          req.onsuccess = function () { resolve(); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }).catch(function () {
+        try { localStorage.setItem('mor_' + key, JSON.stringify(val)); } catch (e) {}
+      });
+    }
+    function dbDel(key) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(STORE, 'readwrite');
+          var req = tx.objectStore(STORE).delete(key);
+          req.onsuccess = function () { resolve(); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }).catch(function () {
+        try { localStorage.removeItem('mor_' + key); } catch (e) {}
+      });
+    }
+
+    // ============================================================
+    // 2. DEFAULTS & FORMATTERS
+    // ============================================================
+    var DEFAULT_SETTINGS = {
+      consumptionBasis: 12,
+      washCostBasis: 12,
+      zippersPerGarment: 1,
+      currencyLabel: 'USD',
+      cartonsPerGumTapeRoll: 10,
+      tex80MetersPerCone: 2000,
+      tex60MetersPerCone: 3000,
+      tex27MetersPerCone: 4000,
+      labelsPerGarment: 1,
+      wastageTiers: [
+        { upTo: 500, wastage: 0.75 },
+        { upTo: 1000, wastage: 0.50 },
+        { upTo: 2000, wastage: 0.30 },
+        { upTo: 3000, wastage: 0.20 },
+        { upTo: 4000, wastage: 0.15 },
+        { upTo: 10000, wastage: 0.10 },
+        { upTo: 15000, wastage: 0.08 },
+        { upTo: 1000000000, wastage: 0.05 }
+      ],
+      vendorName: 'Vintage Denim Apparels Ltd',
+      orderPlacedBy: 'Arif Husen',
+      ultimateBuyerName: 'AMAZON',
+      exportRegion: 'USA'
+    };
+
+    var DEFAULT_EXCESS = {
+      shell: 0, pocketing: 0, interlining: 0,
+      zipper: 0.05, button: 0, rivet: 0, elastic: 0,
+      polybag: 0.05, carton: 0.05, gumTape: 0, abaSticker: 0, transparentSticker: 0,
+      traceLabel: 0, careLabel: 0, wovenMainLabel: 0, wovenSizeCoLabel: 0, wovenMainSizeLabel: 0,
+      aePosG001: 0, amzPosG002: 0
+    };
+
+    var DEFAULT_MANUAL = { productionDate: '', paxarFactoryCode: '', vendorCode: '', orderNo: '' };
+
+    function blankOrderRows(count) {
+      var arr = [];
+      for (var i = 0; i < count; i++) arr.push({ style: '', color: '', size: '', qtyText: '', asin: '', upc: '' });
+      return arr;
+    }
+
+    function fmtNum(n, dec) {
+      var d = dec || 0;
+      return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    function fmtPct(frac) { return Math.round((frac || 0) * 100) + '%'; }
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function fmtDDMMMYYYY(d) {
+      var dt = d || new Date();
+      return String(dt.getDate()).padStart(2, '0') + '-' + MONTHS[dt.getMonth()] + '-' + dt.getFullYear();
+    }
+    function fmtYYMMDD(s) {
+      var v = String(s || '').trim();
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+      return m ? m[1].slice(2) + m[2] + m[3] : v;
+    }
+
+    function cleanText(val) {
+      if (val === null || val === undefined) return '';
+      var s = String(val).trim();
+      var low = s.toLowerCase();
+      if (s === '' || low === 'n/a' || low === 'na') return '';
+      return s;
+    }
+    function cleanNum(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      if (val === null || val === undefined) return 0;
+      var s = String(val).replace(/,/g, '').trim();
+      if (!s) return 0;
+      var n = Number(s);
+      return isFinite(n) ? n : 0;
+    }
+    function makeKey(style, color, size) {
+      return style.trim().toLowerCase() + '|' + color.trim().toLowerCase() + '|' + size.trim().toLowerCase();
+    }
+
+    // ============================================================
+    // 3. MASTER DATA HEADER SPEC
+    // ============================================================
+    var MASTER_FIELDS = [
+      { key: 'style', label: 'Style', aliases: ['Style'], type: 'text' },
+      { key: 'color', label: 'Color', aliases: ['Color'], type: 'text' },
+      { key: 'size', label: 'SIZE', aliases: ['SIZE'], type: 'text' },
+      { key: 'fabricCode', label: 'Fabric Code', aliases: ['Fabric Code'], type: 'text' },
+      { key: 'fabricSupplier', label: 'Fabric Supplier', aliases: ['Fabric Supplier'], type: 'text' },
+      { key: 'pocketingColor', label: 'Pocketing Color', aliases: ['Pocketing Color'], type: 'text' },
+      { key: 'threadCode', label: 'Thread Code', aliases: ['Thread Code'], type: 'text' },
+      { key: 'pocketingThread', label: 'Pocketing Thread', aliases: ['Pocketing Thread'], type: 'text' },
+      { key: 'ctnQty', label: 'CTN QTY', aliases: ['CTN QTY'], type: 'num' },
+      { key: 'zipperDescription', label: 'Zipper Description', aliases: ['Zipper Description'], type: 'text' },
+      { key: 'zipperColor', label: 'Zipper Color', aliases: ['Zipper Color'], type: 'text' },
+      { key: 'zipperSize', label: 'Zipper size', aliases: ['Zipper size'], type: 'text' },
+      { key: 'buttonCode', label: 'Button Code', aliases: ['Button Code'], type: 'text' },
+      { key: 'rivetCode', label: 'Rivet Code', aliases: ['Rivet Code'], type: 'text' },
+      { key: 'pocketingYY', label: 'Pokceting YY', aliases: ['Pokceting YY', 'Pocketing YY'], type: 'num' },
+      { key: 'interliningYY', label: 'Interlining YY', aliases: ['Interlining YY'], type: 'num' },
+      { key: 'shellYY', label: 'Shell YY', aliases: ['Shell YY'], type: 'num' },
+      { key: 'buttonYY', label: 'Button YY', aliases: ['Button YY'], type: 'num' },
+      { key: 'rivetYY', label: 'Rivet YY', aliases: ['Rivet YY'], type: 'num' },
+      { key: 'fob', label: 'FOB', aliases: ['FOB'], type: 'num' },
+      { key: 'washCost', label: 'Wash Cost', aliases: ['Wash Cost'], type: 'num' },
+      { key: 'polybagMeasurements', label: 'Polybag Measurments', aliases: ['Polybag Measurments', 'Polybag Measurements'], type: 'text' },
+      { key: 'cartonMeasurements', label: 'Carton Measurmtens', aliases: ['Carton Measurmtens', 'Carton Measurements'], type: 'text' },
+      { key: 'topTex80', label: 'TOP- TEX-80', aliases: ['TOP- TEX-80', 'TOP-TEX-80'], type: 'num' },
+      { key: 'bobinTex60', label: 'Bobin TEX- 60', aliases: ['Bobin TEX- 60', 'Bobin TEX-60'], type: 'num' },
+      { key: 'olTex27', label: 'O/L TEX- 27', aliases: ['O/L TEX- 27', 'O/L TEX-27'], type: 'num' },
+      { key: 'pktTex27', label: 'Pkt-Tex 27', aliases: ['Pkt-Tex 27'], type: 'num' },
+      { key: 'pktTex60', label: 'Pkt-Tex 60', aliases: ['Pkt-Tex 60'], type: 'num' },
+      { key: 'abaStickerPerCtn', label: 'ABA Security Sticker / Ctn (pcs)', aliases: ['ABA Security Sticker / Ctn (pcs)'], type: 'num' },
+      { key: 'transparentStickerPerCtn', label: 'Transparent Sticker / Ctn (pcs)', aliases: ['Transparent Sticker / Ctn (pcs)'], type: 'num' },
+      { key: 'elasticItem', label: 'Elastic Item', aliases: ['Elastic Item'], type: 'text' },
+      { key: 'elasticColor', label: 'Elastic Color', aliases: ['Elastic Color'], type: 'text' },
+      { key: 'elasticWidth', label: 'Elastic Width (cm)', aliases: ['Elastic Width (cm)'], type: 'text' },
+      { key: 'elasticQuality', label: 'Elastic Quality', aliases: ['Elastic Quality'], type: 'text' },
+      { key: 'elasticConsumption', label: 'Elastic Consumption (yds / pc)', aliases: ['Elastic Consumption (yds / pc)'], type: 'num' },
+      { key: 'traceLabelCode', label: 'Trace Label Code', aliases: ['Trace Label Code'], type: 'text' },
+      { key: 'careLabelCode', label: 'Care Label Code', aliases: ['Care Label Code'], type: 'text' },
+      { key: 'wovenMainLabelCode', label: 'Woven Main Label Code', aliases: ['Woven Main Label Code'], type: 'text' },
+      { key: 'wovenSizeCoLabelCode', label: 'Woven Size & CO Label Code', aliases: ['Woven Size & CO Label Code'], type: 'text' },
+      { key: 'wovenMainSizeLabelCode', label: 'Woven Main & Size Label Code', aliases: ['Woven Main & Size Label Code'], type: 'text' },
+      { key: 'returnTagColorShort', label: 'Return Tag Color Short Form', aliases: ['Return Tag Color Short Form'], type: 'text' },
+      { key: 'returnTagSizeShort', label: 'Return Tag Size Short Form', aliases: ['Return Tag Size Short Form'], type: 'text' },
+      { key: 'ukSize', label: 'UK Size', aliases: ['UK Size'], type: 'text' },
+      { key: 'deSize', label: 'DE Size', aliases: ['DE Size'], type: 'text' },
+      { key: 'jpSize', label: 'JP Size', aliases: ['JP Size'], type: 'text' },
+      { key: 'sizeGroup', label: 'SIZE GROUP', aliases: ['SIZE GROUP'], type: 'text' },
+      { key: 'department', label: 'DEPARTMENT', aliases: ['DEPARTMENT'], type: 'text' },
+      { key: 'apparelNonApparel', label: 'APPAREL / NON-APPAREL', aliases: ['APPAREL / NON-APPAREL'], type: 'text' },
+      { key: 'ptn', label: 'PTN', aliases: ['PTN'], type: 'text' }
+    ];
+
+    function normHeader(s) {
+      return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+    function normHeaderCompact(s) {
+      return String(s || '').toLowerCase().replace(/\s+/g, '');
+    }
+
+    function buildMasterLookup(rows) {
+      var map = new Map();
+      var dupSet = new Set();
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r.style || !r.style.trim()) continue;
+        var k = makeKey(r.style, r.color, r.size);
+        if (map.has(k)) dupSet.add(r.style + ' | ' + r.color + ' | ' + r.size);
+        else map.set(k, r);
+      }
+      return { map: map, duplicateKeys: Array.from(dupSet) };
+    }
+
+    // ============================================================
+    // 4. CALCULATION ENGINE & AGGREGATORS
+    // ============================================================
+    function parseQty(qtyText) {
+      var t = String(qtyText || '').replace(/,/g, '').trim();
+      if (t === '') return { qty: 0, invalid: false };
+      var n = Number(t);
+      if (!isFinite(n) || n < 0) return { qty: 0, invalid: true };
+      return { qty: n, invalid: false };
+    }
+
+    function evaluateOrderLines(orderRows, masterMap, settings) {
+      var basis = settings.consumptionBasis > 0 ? settings.consumptionBasis : 12;
+      var washBasis = settings.washCostBasis > 0 ? settings.washCostBasis : 12;
+      var out = [];
+      for (var i = 0; i < orderRows.length; i++) {
+        var row = orderRows[i];
+        var style = String(row.style || '').trim();
+        var color = String(row.color || '').trim();
+        var size = String(row.size || '').trim();
+        var asin = String(row.asin || '').trim();
+        var upc = String(row.upc || '').trim();
+        var q = parseQty(row.qtyText);
+
+        if (!style) {
+          out.push({ rowIndex: i, style: '', color: color, size: size, qty: 0, qtyInvalid: q.invalid, asin: asin, upc: upc, status: '', master: null });
+          continue;
+        }
+        var m = masterMap.get(makeKey(style, color, size)) || null;
+        if (!m) {
+          out.push({ rowIndex: i, style: style, color: color, size: size, qty: q.qty, qtyInvalid: q.invalid, asin: asin, upc: upc, status: 'NOT IN MASTER', master: null });
+          continue;
+        }
+        var qty = q.qty;
+        var t80 = qty * m.topTex80;
+        var t60 = qty * m.bobinTex60;
+        var t27 = qty * m.olTex27;
+        var p27 = qty * m.pktTex27;
+        var p60 = qty * m.pktTex60;
+        out.push({
+          rowIndex: i, style: style, color: color, size: size, qty: qty, qtyInvalid: q.invalid,
+          asin: asin, upc: upc, status: 'OK', master: m,
+          shellYards: qty * m.shellYY / basis,
+          pocketingYards: qty * m.pocketingYY / basis,
+          interliningYards: qty * m.interliningYY / basis,
+          zipperPcs: m.zipperDescription ? qty * settings.zippersPerGarment : 0,
+          buttonPcs: qty * m.buttonYY,
+          rivetPcs: qty * m.rivetYY,
+          totalFob: qty * m.fob,
+          totalWash: qty * m.washCost / washBasis,
+          polybagPcs: m.polybagMeasurements ? qty : 0,
+          cartonsExact: m.ctnQty > 0 ? qty / m.ctnQty : 0,
+          cartonsRoundedUp: m.ctnQty > 0 ? Math.ceil(qty / m.ctnQty) : 0,
+          elasticYards: qty * m.elasticConsumption,
+          tex80Meters: t80, tex60Meters: t60, tex27Meters: t27,
+          pktTex27Meters: p27, pktTex60Meters: p60,
+          mainThreadMeters: t80 + t60 + t27,
+          pocketThreadMeters: p27 + p60
+        });
+      }
+      return out;
+    }
+
+    function getTierWastage(garments, settings) {
+      var sorted = settings.wastageTiers.slice().sort(function (a, b) { return a.upTo - b.upTo; });
+      for (var i = 0; i < sorted.length; i++) {
+        if (garments <= sorted[i].upTo) return sorted[i].wastage;
+      }
+      return sorted.length ? sorted[sorted.length - 1].wastage : 0.05;
+    }
+
+    function computeFabric(lines, excess) {
+      var ok = lines.filter(function (l) { return l.status === 'OK'; });
+      var sMap = new Map(), pMap = new Map(), iMap = new Map();
+      ok.forEach(function (l) {
+        var m = l.master;
+        if (m.fabricCode) {
+          var sk = l.style + '|' + m.fabricCode + '|' + m.fabricSupplier + '|' + m.shellYY;
+          var sg = sMap.get(sk) || { style: l.style, fabricCode: m.fabricCode, supplier: m.fabricSupplier, consumption: m.shellYY, garments: 0, raw: 0 };
+          sg.garments += l.qty; sg.raw += l.shellYards; sMap.set(sk, sg);
+        }
+        if (m.pocketingColor) {
+          var pk = l.style + '|' + m.pocketingColor + '|' + m.pocketingYY;
+          var pg = pMap.get(pk) || { style: l.style, pocketingColor: m.pocketingColor, consumption: m.pocketingYY, garments: 0, raw: 0 };
+          pg.garments += l.qty; pg.raw += l.pocketingYards; pMap.set(pk, pg);
+        }
+        var ik = l.style + '|' + l.color;
+        var ig = iMap.get(ik) || { style: l.style, color: l.color, consumption: m.interliningYY, garments: 0, raw: 0 };
+        ig.garments += l.qty; ig.raw += l.interliningYards; iMap.set(ik, ig);
+      });
+      return {
+        shellRows: Array.from(sMap.values()).map(function (g) {
+          return Object.assign({}, g, { excess: excess.shell, required: g.raw * (1 + excess.shell) });
+        }),
+        pocketingRows: Array.from(pMap.values()).filter(function (g) { return g.raw > 0; }).map(function (g) {
+          return Object.assign({}, g, { excess: excess.pocketing, required: g.raw * (1 + excess.pocketing) });
+        }),
+        interliningRows: Array.from(iMap.values()).filter(function (g) { return g.raw > 0; }).map(function (g) {
+          return Object.assign({}, g, { excess: excess.interlining, required: g.raw * (1 + excess.interlining) });
+        })
+      };
+    }
+
+    function computeTrims(lines, excess) {
+      var ok = lines.filter(function (l) { return l.status === 'OK'; });
+      var zMap = new Map(), bMap = new Map(), rMap = new Map();
+      ok.forEach(function (l) {
+        var m = l.master;
+        if (m.zipperDescription && l.zipperPcs > 0) {
+          var zk = l.style + '|' + l.color + '|' + m.zipperDescription + '|' + m.zipperColor + '|' + m.zipperSize;
+          var zg = zMap.get(zk) || { style: l.style, color: l.color, zipperDescription: m.zipperDescription, tapeColor: m.zipperColor, length: m.zipperSize, net: 0 };
+          zg.net += l.zipperPcs; zMap.set(zk, zg);
+        }
+        if (m.buttonCode && l.buttonPcs > 0) {
+          var bk = l.style + '|' + l.color + '|' + m.buttonCode + '|' + m.buttonYY;
+          var bg = bMap.get(bk) || { style: l.style, color: l.color, details: m.buttonCode, consumption: m.buttonYY, garments: 0, raw: 0 };
+          bg.garments += l.qty; bg.raw += l.buttonPcs; bMap.set(bk, bg);
+        }
+        if (m.rivetCode && l.rivetPcs > 0) {
+          var rk = l.style + '|' + l.color + '|' + m.rivetCode + '|' + m.rivetYY;
+          var rg = rMap.get(rk) || { style: l.style, color: l.color, details: m.rivetCode, consumption: m.rivetYY, garments: 0, raw: 0 };
+          rg.garments += l.qty; rg.raw += l.rivetPcs; rMap.set(rk, rg);
+        }
+      });
+      return {
+        zipperRows: Array.from(zMap.values()).filter(function (g) { return g.net > 0; }).map(function (g) {
+          return Object.assign({}, g, { excess: excess.zipper, required: Math.ceil(g.net * (1 + excess.zipper)) });
+        }),
+        buttonRows: Array.from(bMap.values()).filter(function (g) { return g.raw > 0; }).map(function (g) {
+          return Object.assign({}, g, { excess: excess.button, required: Math.ceil(g.raw * (1 + excess.button)) });
+        }),
+        rivetRows: Array.from(rMap.values()).filter(function (g) { return g.raw > 0; }).map(function (g) {
+          return Object.assign({}, g, { excess: excess.rivet, required: Math.ceil(g.raw * (1 + excess.rivet)) });
+        })
+      };
+    }
+
+    function computeElastic(lines, excess) {
+      var ok = lines.filter(function (l) { return l.status === 'OK'; });
+      var map = new Map();
+      ok.forEach(function (l) {
+        var m = l.master;
+        if (!m.elasticItem || l.elasticYards <= 0) return;
+        var k = l.style + '|' + m.elasticItem + '|' + m.elasticColor + '|' + m.elasticWidth + '|' + m.elasticQuality + '|' + m.elasticConsumption;
+        var g = map.get(k) || { style: l.style, item: m.elasticItem, color: m.elasticColor, width: m.elasticWidth, quality: m.elasticQuality, consumption: m.elasticConsumption, garments: 0, raw: 0 };
+        g.garments += l.qty; g.raw += l.elasticYards; map.set(k, g);
+      });
+      return Array.from(map.values()).filter(function (g) { return g.raw > 0; }).map(function (g) {
+        return Object.assign({}, g, { excess: excess.elastic, required: g.raw * (1 + excess.elastic) });
+      });
+    }
+
+    function computeThread(lines, settings, manualWastage) {
+      var ok = lines.filter(function (l) { return l.status === 'OK'; });
+      var colorQty = new Map(), styleOrder = [], styleSeen = new Set();
+      var mainMap = new Map(), pktMap = new Map();
+      ok.forEach(function (l) {
+        if (!styleSeen.has(l.style)) { styleSeen.add(l.style); styleOrder.push(l.style); }
+        var ck = l.style + '|' + l.color;
+        colorQty.set(ck, (colorQty.get(ck) || 0) + l.qty);
+        var m = l.master;
+        if (m.threadCode) {
+          var mk = l.style + '|' + l.color + '|' + m.threadCode;
+          var mg = mainMap.get(mk) || { style: l.style, color: l.color, threadCode: m.threadCode, t80: 0, t60: 0, t27: 0, tot: 0 };
+          mg.t80 += l.tex80Meters; mg.t60 += l.tex60Meters; mg.t27 += l.tex27Meters; mg.tot += l.mainThreadMeters;
+          mainMap.set(mk, mg);
+        }
+        if (m.pocketingThread) {
+          var pk = l.style + '|' + l.color + '|' + m.pocketingThread + '|' + m.pocketingColor;
+          var pg = pktMap.get(pk) || { style: l.style, color: l.color, pktThread: m.pocketingThread, pktColor: m.pocketingColor, t60: 0, t27: 0, tot: 0 };
+          pg.t60 += l.pktTex60Meters; pg.t27 += l.pktTex27Meters; pg.tot += l.pocketThreadMeters;
+          pktMap.set(pk, pg);
+        }
+      });
+      var m80 = settings.tex80MetersPerCone > 0 ? settings.tex80MetersPerCone : 2000;
+      var m60 = settings.tex60MetersPerCone > 0 ? settings.tex60MetersPerCone : 3000;
+      var m27 = settings.tex27MetersPerCone > 0 ? settings.tex27MetersPerCone : 4000;
+      var rows = [];
+      styleOrder.forEach(function (style) {
+        mainMap.forEach(function (mg) {
+          if (mg.style !== style || mg.tot <= 0) return;
+          var garments = colorQty.get(mg.style + '|' + mg.color) || 0;
+          var w = manualWastage !== null ? manualWastage : getTierWastage(garments, settings);
+          rows.push({
+            style: mg.style, section: 'Main Thread', garmentColor: mg.color, pocketingColor: '', threadCode: mg.threadCode,
+            garmentsColorWise: garments, wastage: w,
+            tex80Meters: mg.t80, tex60Meters: mg.t60, tex27Meters: mg.t27,
+            tex80Cones: mg.t80 > 0 ? Math.ceil(mg.t80 * (1 + w) / m80) : 0,
+            tex60Cones: mg.t60 > 0 ? Math.ceil(mg.t60 * (1 + w) / m60) : 0,
+            tex27Cones: mg.t27 > 0 ? Math.ceil(mg.t27 * (1 + w) / m27) : 0
+          });
+        });
+        pktMap.forEach(function (pg) {
+          if (pg.style !== style || pg.tot <= 0) return;
+          var garments = colorQty.get(pg.style + '|' + pg.color) || 0;
+          var w = manualWastage !== null ? manualWastage : getTierWastage(garments, settings);
+          rows.push({
+            style: pg.style, section: 'Pocketing Thread', garmentColor: pg.color, pocketingColor: pg.pktColor, threadCode: pg.pktThread,
+            garmentsColorWise: garments, wastage: w,
+            tex80Meters: 0, tex60Meters: pg.t60, tex27Meters: pg.t27,
+            tex80Cones: 0,
+            tex60Cones: pg.t60 > 0 ? Math.ceil(pg.t60 * (1 + w) / m60) : 0,
+            tex27Cones: pg.t27 > 0 ? Math.ceil(pg.t27 * (1 + w) / m27) : 0
+          });
+        });
+      });
+      var stMap = new Map();
+      rows.forEach(function (r) {
+        var s = stMap.get(r.style) || { style: r.style, tex80Cones: 0, tex60Cones: 0, tex27Cones: 0 };
+        s.tex80Cones += r.tex80Cones; s.tex60Cones += r.tex60Cones; s.tex27Cones += r.tex27Cones;
+        stMap.set(r.style, s);
+      });
+      return { rows: rows, styleTotals: Array.from(stMap.values()) };
+    }
+
+    function computePacking(lines, excess, settings) {
+      var ok = lines.filter(function (l) { return l.status === 'OK'; });
+      var pMap = new Map(), cMap = new Map(), styleFirst = new Map();
+      ok.forEach(function (l) {
+        var m = l.master;
+        if (!styleFirst.has(l.style)) styleFirst.set(l.style, m);
+        if (m.polybagMeasurements && l.polybagPcs > 0) {
+          var pk = l.style + '|' + m.polybagMeasurements;
+          var pg = pMap.get(pk) || { style: l.style, measurement: m.polybagMeasurements, net: 0 };
+          pg.net += l.polybagPcs; pMap.set(pk, pg);
+        }
+        if (l.cartonsRoundedUp > 0 || m.cartonMeasurements) {
+          var ck = l.style + '|' + m.cartonMeasurements;
+          var cg = cMap.get(ck) || { style: l.style, measurement: m.cartonMeasurements, garments: 0, netCartons: 0 };
+          cg.garments += l.qty; cg.netCartons += l.cartonsRoundedUp; cMap.set(ck, cg);
+        }
+      });
+      var polybagRows = Array.from(pMap.values()).filter(function (g) { return g.net > 0; }).map(function (g) {
+        return Object.assign({}, g, { excess: excess.polybag, required: Math.ceil(g.net * (1 + excess.polybag)) });
+      });
+      var cartonRows = Array.from(cMap.values()).filter(function (g) { return g.netCartons > 0; }).map(function (g) {
+        return Object.assign({}, g, { excess: excess.carton, cartonsRequired: Math.ceil(g.netCartons * (1 + excess.carton)) });
+      });
+      var totalCartonsRequired = cartonRows.reduce(function (s, r) { return s + r.cartonsRequired; }, 0);
+      var perRoll = settings.cartonsPerGumTapeRoll > 0 ? settings.cartonsPerGumTapeRoll : 10;
+      var gumTapeRolls = totalCartonsRequired > 0 ? Math.ceil((totalCartonsRequired / perRoll) * (1 + excess.gumTape)) : 0;
+      var styleCtns = new Map();
+      cartonRows.forEach(function (r) { styleCtns.set(r.style, (styleCtns.get(r.style) || 0) + r.cartonsRequired); });
+      var stickerRows = [];
+      styleCtns.forEach(function (ctnReq, style) {
+        var m = styleFirst.get(style);
+        if (!m) return;
+        stickerRows.push({
+          style: style, cartonsRequired: ctnReq,
+          abaPerCtn: m.abaStickerPerCtn, abaExcess: excess.abaSticker,
+          abaRequired: Math.ceil(ctnReq * m.abaStickerPerCtn * (1 + excess.abaSticker)),
+          transPerCtn: m.transparentStickerPerCtn, transExcess: excess.transparentSticker,
+          transRequired: Math.ceil(ctnReq * m.transparentStickerPerCtn * (1 + excess.transparentSticker))
+        });
+      });
+      return { polybagRows: polybagRows, cartonRows: cartonRows, totalCartonsRequired: totalCartonsRequired, perRoll: perRoll, gumTapeRolls: gumTapeRolls, stickerRows: stickerRows };
+    }
+
+    function computePaxar(lines, excess, settings) {
+      var ok = lines.filter(function (l) { return l.status === 'OK'; });
+      var perG = settings.labelsPerGarment;
+      function groupSimple(getter, ex, withSize, withMeta) {
+        var map = new Map();
+        ok.forEach(function (l) {
+          var m = l.master, code = getter(m);
+          if (!code) return;
+          var k = withSize ? (l.style + '|' + l.size + '|' + code) : (l.style + '|' + code);
+          var g = map.get(k);
+          if (!g) {
+            g = {
+              style: l.style, size: withSize ? l.size : undefined, labelCode: code,
+              garments: 0, pcsPerGarment: perG, excess: ex,
+              department: withMeta ? m.department : undefined,
+              sizeGroup: withMeta ? m.sizeGroup : undefined,
+              apparelNonApparel: withMeta ? m.apparelNonApparel : undefined,
+              ptn: withMeta ? m.ptn : undefined
+            };
+            map.set(k, g);
+          }
+          g.garments += l.qty;
+        });
+        return Array.from(map.values()).filter(function (g) { return g.garments > 0; }).map(function (g) {
+          return Object.assign({}, g, { required: Math.ceil(g.garments * perG * (1 + ex)) });
+        });
+      }
+      var aeMap = new Map();
+      ok.forEach(function (l) {
+        var g = aeMap.get(l.style) || { style: l.style, labelCode: 'AE-POS-G001', garments: 0, pcsPerGarment: perG, excess: excess.aePosG001 };
+        g.garments += l.qty; aeMap.set(l.style, g);
+      });
+      var retMap = new Map();
+      ok.forEach(function (l) {
+        var m = l.master, k = l.style + '|' + l.color + '|' + l.size;
+        var g = retMap.get(k);
+        if (!g) {
+          g = {
+            style: l.style, labelCode: 'AMZ-POS-G002', colorShort: m.returnTagColorShort, sizeShort: m.returnTagSizeShort,
+            upc: l.upc, asin: l.asin, orderQty: 0, consumption: perG, excess: excess.amzPosG002,
+            styleColorSize: l.style + '-' + m.returnTagColorShort + '-' + m.returnTagSizeShort
+          };
+          retMap.set(k, g);
+        } else {
+          if (!g.upc && l.upc) g.upc = l.upc;
+          if (!g.asin && l.asin) g.asin = l.asin;
+        }
+        g.orderQty += l.qty;
+      });
+      return {
+        traceRows: groupSimple(function (m) { return m.traceLabelCode; }, excess.traceLabel, false, false),
+        careRows: groupSimple(function (m) { return m.careLabelCode; }, excess.careLabel, true, false),
+        wovenMainRows: groupSimple(function (m) { return m.wovenMainLabelCode; }, excess.wovenMainLabel, false, false),
+        wovenSizeCoRows: groupSimple(function (m) { return m.wovenSizeCoLabelCode; }, excess.wovenSizeCoLabel, true, true),
+        wovenMainSizeRows: groupSimple(function (m) { return m.wovenMainSizeLabelCode; }, excess.wovenMainSizeLabel, true, true),
+        aePosRows: Array.from(aeMap.values()).filter(function (g) { return g.garments > 0; }).map(function (g) {
+          return Object.assign({}, g, { required: Math.ceil(g.garments * perG * (1 + excess.aePosG001)) });
+        }),
+        returnTagRows: Array.from(retMap.values()).filter(function (g) { return g.orderQty > 0; }).map(function (g) {
+          return Object.assign({}, g, { required: Math.ceil(g.orderQty * perG * (1 + excess.amzPosG002)) });
+        })
+      };
+    }
+
+    function computeFobWash(lines) {
+      var ok = lines.filter(function (l) { return l.status === 'OK'; });
+      var fMap = new Map(), wMap = new Map();
+      ok.forEach(function (l) {
+        var k = l.style + '|' + l.color;
+        var fg = fMap.get(k) || { style: l.style, color: l.color, qty: 0, totalFob: 0 };
+        fg.qty += l.qty; fg.totalFob += l.totalFob; fMap.set(k, fg);
+        var wg = wMap.get(k) || { style: l.style, color: l.color, qty: 0, washPer12: l.master.washCost, totalWash: 0 };
+        wg.qty += l.qty; wg.totalWash += l.totalWash; wMap.set(k, wg);
+      });
+      return {
+        fobRows: Array.from(fMap.values()).map(function (r) { return Object.assign({}, r, { fobPerPc: r.qty > 0 ? r.totalFob / r.qty : 0 }); }),
+        washRows: Array.from(wMap.values()).map(function (r) { return Object.assign({}, r, { washPerPc: r.qty > 0 ? r.totalWash / r.qty : 0 }); })
+      };
+    }
+
+    function runSelfTest() {
+      var sample = {
+        id: 1, style: 'TEST-100', color: 'Black', size: 'M', fabricCode: 'FAB-01', fabricSupplier: 'Mill A',
+        pocketingColor: 'White', threadCode: 'TH-MAIN', pocketingThread: 'TH-PKT', ctnQty: 10,
+        zipperDescription: 'YKK #5', zipperColor: '580', zipperSize: '7', buttonCode: 'BTN-1', rivetCode: 'RVT-1',
+        pocketingYY: 3, interliningYY: 1.5, shellYY: 18, buttonYY: 1, rivetYY: 4, fob: 7.5, washCost: 2.4,
+        polybagMeasurements: '10x12', cartonMeasurements: '20x15x10', topTex80: 40, bobinTex60: 60, olTex27: 100,
+        pktTex27: 20, pktTex60: 10, abaStickerPerCtn: 2, transparentStickerPerCtn: 1, elasticItem: 'W/B Elastic',
+        elasticColor: 'Black', elasticWidth: '3', elasticQuality: 'Jacquard', elasticConsumption: 1.25,
+        traceLabelCode: 'TRC-01', careLabelCode: 'CAR-01', wovenMainLabelCode: 'WM-01', wovenSizeCoLabelCode: 'WSC-01',
+        wovenMainSizeLabelCode: '', returnTagColorShort: 'BLK', returnTagSizeShort: 'M', ukSize: '32', deSize: '48',
+        jpSize: 'M', sizeGroup: 'MENS', department: 'DENIM', apparelNonApparel: 'Apparel', ptn: 'PANTS'
+      };
+      var map = buildMasterLookup([sample]).map;
+      var r = evaluateOrderLines([{ style: 'test-100', color: 'BLACK', size: 'm', qtyText: '25', asin: 'B001', upc: '012345' }], map, DEFAULT_SETTINGS)[0];
+      var checks = [
+        ['Status OK (case-insensitive)', r.status === 'OK'],
+        ['Shell yards = 37.5', Math.abs(r.shellYards - 37.5) < 1e-9],
+        ['Pocketing yards = 6.25', Math.abs(r.pocketingYards - 6.25) < 1e-9],
+        ['Interlining yards = 3.125', Math.abs(r.interliningYards - 3.125) < 1e-9],
+        ['Zipper=25, Button=25, Rivet=100', r.zipperPcs === 25 && r.buttonPcs === 25 && r.rivetPcs === 100],
+        ['Total FOB = 187.5, Wash = 5', Math.abs(r.totalFob - 187.5) < 1e-9 && Math.abs(r.totalWash - 5) < 1e-9],
+        ['Polybag=25, Cartons Exact=2.5, Rounded=3', r.polybagPcs === 25 && Math.abs(r.cartonsExact - 2.5) < 1e-9 && r.cartonsRoundedUp === 3],
+        ['Elastic = 31.25, Main Thread = 5000, Pkt = 750', Math.abs(r.elasticYards - 31.25) < 1e-9 && r.mainThreadMeters === 5000 && r.pocketThreadMeters === 750],
+        ['Wastage tiers (500->75%, 10000->10%, 15001->5%)', getTierWastage(500, DEFAULT_SETTINGS) === 0.75 && getTierWastage(10000, DEFAULT_SETTINGS) === 0.10 && getTierWastage(15001, DEFAULT_SETTINGS) === 0.05]
+      ];
+      return { passed: checks.every(function (c) { return c[1]; }), details: checks.map(function (c) { return (c[1] ? 'PASS: ' : 'FAIL: ') + c[0]; }) };
+    }
+
+    // ============================================================
+    // 5. EXCEL EXPORTS (ExcelJS)
+    // ============================================================
+    function downloadBuffer(buf, filename) {
+      var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function addSheet(wb, name, headers, rows) {
+      var safe = String(name).replace(/[\\/*?:\[\]]/g, '-').slice(0, 31) || 'Sheet1';
+      var ws = wb.addWorksheet(safe);
+      var hr = ws.addRow(headers);
+      hr.eachCell(function (c) {
+        c.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3864' } };
+      });
+      rows.forEach(function (r) {
+        var row = ws.addRow(r);
+        row.eachCell(function (c) { c.font = { name: 'Arial', size: 10 }; });
+      });
+      headers.forEach(function (hdr, i) {
+        var w = hdr.length + 3;
+        rows.forEach(function (r) { w = Math.max(w, String(r[i] != null ? r[i] : '').length + 2); });
+        ws.getColumn(i + 1).width = Math.min(Math.max(w, 10), 42);
+      });
+    }
+
+    function exportSingleTable(name, headers, rows, filename) {
+      var wb = new ExcelJS.Workbook();
+      addSheet(wb, name, headers, rows);
+      wb.xlsx.writeBuffer().then(function (b) { downloadBuffer(b, filename); });
+    }
+
+    function exportEverything(lines, excess, settings, manualWastage) {
+      var wb = new ExcelJS.Workbook();
+      var f = computeFabric(lines, excess), t = computeTrims(lines, excess), el = computeElastic(lines, excess);
+      var th = computeThread(lines, settings, manualWastage), pk = computePacking(lines, excess, settings);
+      var px = computePaxar(lines, excess, settings), fw = computeFobWash(lines);
+      addSheet(wb, 'Shell Fabric', ['No.', 'Style No', 'Fabric Ref Code', 'Supplier', 'Consumption', 'Garments', 'Excess %', 'Required (yds)'], f.shellRows.map(function (r, i) { return [i + 1, r.style, r.fabricCode, r.supplier, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }));
+      addSheet(wb, 'Pocketing Fabric', ['No.', 'Style No', 'Pocketing Color', 'Consumption', 'Garments', 'Excess %', 'Required (yds)'], f.pocketingRows.map(function (r, i) { return [i + 1, r.style, r.pocketingColor, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }));
+      addSheet(wb, 'Interlining', ['No.', 'Style No', 'Color', 'Consumption', 'Garments', 'Excess %', 'Required (yds)'], f.interliningRows.map(function (r, i) { return [i + 1, r.style, r.color, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }));
+      addSheet(wb, 'Zipper', ['No.', 'Style No', 'Color', 'Zipper Description', 'Tape Color', 'Length (in)', 'Net', 'Excess %', 'Required'], t.zipperRows.map(function (r, i) { return [i + 1, r.style, r.color, r.zipperDescription, r.tapeColor, r.length, r.net, fmtPct(r.excess), r.required]; }));
+      addSheet(wb, 'Button', ['No.', 'Style No', 'Color', 'Button Details', 'Consumption', 'Garments', 'Excess %', 'Required'], t.buttonRows.map(function (r, i) { return [i + 1, r.style, r.color, r.details, r.consumption, r.garments, fmtPct(r.excess), r.required]; }));
+      addSheet(wb, 'Rivet', ['No.', 'Style No', 'Color', 'Rivet Details', 'Consumption', 'Garments', 'Excess %', 'Required'], t.rivetRows.map(function (r, i) { return [i + 1, r.style, r.color, r.details, r.consumption, r.garments, fmtPct(r.excess), r.required]; }));
+      addSheet(wb, 'Elastic', ['No.', 'Style No', 'Item', 'Item Color', 'Width (cm)', 'Quality', 'Consumption', 'Garments', 'Excess %', 'Required (yds)'], el.map(function (r, i) { return [i + 1, r.style, r.item, r.color, r.width, r.quality, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }));
+      addSheet(wb, 'Thread', ['No.', 'Style No', 'Section', 'Garment Color', 'Pocketing Color', 'Thread Code', 'Garments', 'Wastage %', 'Tex 80 (m)', 'Tex 60 (m)', 'Tex 27 (m)', 'Tex 80 (cones)', 'Tex 60 (cones)', 'Tex 27 (cones)'], th.rows.map(function (r, i) { return [i + 1, r.style, r.section, r.garmentColor, r.pocketingColor, r.threadCode, r.garmentsColorWise, fmtPct(r.wastage), Math.round(r.tex80Meters), Math.round(r.tex60Meters), Math.round(r.tex27Meters), r.tex80Cones, r.tex60Cones, r.tex27Cones]; }));
+      addSheet(wb, 'Packing', ['No.', 'Style No', 'Carton Measurement', 'Garments', 'Net Cartons', 'Excess %', 'Cartons Required'], pk.cartonRows.map(function (r, i) { return [i + 1, r.style, r.measurement, r.garments, r.netCartons, fmtPct(r.excess), r.cartonsRequired]; }));
+      addSheet(wb, 'Paxar Return Tag', ['No.', 'Style', 'Label Code', 'Color Short', 'Size Short', 'UPC', 'ASIN', 'Order Qty', 'Consumption', 'Excess %', 'Required', 'STYLE_COLOR_SIZE'], px.returnTagRows.map(function (r, i) { return [i + 1, r.style, r.labelCode, r.colorShort, r.sizeShort, r.upc, r.asin, r.orderQty, r.consumption, fmtPct(r.excess), r.required, r.styleColorSize]; }));
+      addSheet(wb, 'FOB', ['No.', 'Style No', 'Color', 'Order Qty', 'FOB/pc', 'Total FOB'], fw.fobRows.map(function (r, i) { return [i + 1, r.style, r.color, r.qty, Number(r.fobPerPc.toFixed(4)), Number(r.totalFob.toFixed(2))]; }));
+      addSheet(wb, 'Wash', ['No.', 'Style No', 'Color', 'Order Qty', 'Wash/12', 'Wash/pc', 'Total Wash'], fw.washRows.map(function (r, i) { return [i + 1, r.style, r.color, r.qty, Number(r.washPer12.toFixed(2)), Number(r.washPerPc.toFixed(4)), Number(r.totalWash.toFixed(2))]; }));
+      wb.xlsx.writeBuffer().then(function (b) { downloadBuffer(b, 'Master_Order_Requirement_' + fmtDDMMMYYYY() + '.xlsx'); });
+    }
+
+    function exportYKK(style, zipperRows, settings) {
+      if (!style) return Promise.resolve({ ok: false, msg: 'Please choose a booking style first.' });
+      var rows = zipperRows.filter(function (r) { return r.style === style && r.required > 0; });
+      if (!rows.length) return Promise.resolve({ ok: false, msg: 'No zipper requirement found for style ' + style + '.' });
+      var merged = new Map();
+      rows.forEach(function (r) {
+        var k = r.zipperDescription + '|' + r.tapeColor + '|' + r.length;
+        var g = merged.get(k) || { desc: r.zipperDescription, tapeColor: r.tapeColor, length: r.length, qty: 0 };
+        g.qty += r.required; merged.set(k, g);
+      });
+      var sorted = Array.from(merged.values()).sort(function (a, b) {
+        var c = a.tapeColor.localeCompare(b.tapeColor);
+        if (c !== 0) return c;
+        var la = Number(a.length), lb = Number(b.length);
+        return (!isNaN(la) && !isNaN(lb)) ? la - lb : a.length.localeCompare(b.length);
+      });
+      var wb = new ExcelJS.Workbook();
+      var ws = wb.addWorksheet('Length Vertical');
+      var today = fmtDDMMMYYYY();
+      function setC(addr, val, bold, sz, align) {
+        var c = ws.getCell(addr); c.value = val;
+        c.font = { name: 'Arial', size: sz || 10, bold: !!bold };
+        if (align) c.alignment = { horizontal: align, vertical: 'middle' };
+      }
+      setC('B3', 'YKK Bangladesh Pte Ltd', true, 11);
+      setC('F3', 'YKK ZIPPER ORDER FORM', true, 12);
+      setC('F4', '( ** To Be Fill up by Vendor **)', false, 9);
+      setC('L2', 'Code:', true); setC('M2', 'YKK-MKT-FRM-08');
+      setC('L3', 'Rev:', true); setC('L4', 'Date:', true); setC('M4', today);
+      setC('B6', 'Vendors Name', true); setC('D6', settings.vendorName);
+      setC('G6', 'Ultimate Buyer Name', true); setC('I6', settings.ultimateBuyerName);
+      setC('K6', 'Special Request to YKK :', true);
+      setC('B7', 'Order Place by:', true); setC('D7', settings.orderPlacedBy); setC('G7', 'Age Group', true);
+      setC('B8', 'Vendor Order Date', true); setC('D8', today, false, 10, 'left');
+      setC('G8', 'Export in USA or EU', true); setC('I8', settings.exportRegion);
+      setC('B9', 'Vendor PO#', true); setC('G9', 'Season', true); setC('L9', 'YKK BGD Concern person', true);
+      setC('B10', 'Expected delivery date', true); setC('G10', 'Garment Style#', true); setC('I10', style); setC('L10', 'To', true);
+      setC('B11', 'Will be filled up by YKK concern', true); setC('G11', 'Garment Category', true); setC('L11', 'Attn', true);
+      setC('B12', 'Customer Code:', true); setC('L12', 'Email', true); setC('B13', 'Buyer code', true);
+
+      var border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+      var hdrs = ['SL#', 'YKK Item Ref.', 'Customer item code', 'Customer item description', 'Length', 'Length unit', 'Shade/ color', 'Quantity', 'QTY unit', 'Teeth color', 'Slider color', 'Remarks'];
+      hdrs.forEach(function (txt, idx) {
+        var c = ws.getRow(15).getCell(idx + 2);
+        c.value = txt; c.font = { name: 'Arial', size: 10, bold: true };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+        c.border = border; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      });
+      var totalRows = Math.max(14, sorted.length), sumQty = 0;
+      for (var i = 0; i < totalRows; i++) {
+        var rNum = 16 + i, row = ws.getRow(rNum), item = sorted[i];
+        if (item) {
+          sumQty += item.qty;
+          row.getCell(2).value = i + 1; row.getCell(3).value = item.desc;
+          var ln = Number(item.length);
+          row.getCell(6).value = (isNaN(ln) || item.length === '') ? item.length : ln;
+          row.getCell(7).value = 'Inch'; row.getCell(8).value = item.tapeColor;
+          row.getCell(9).value = item.qty; row.getCell(10).value = 'PCS';
+        }
+        for (var col = 2; col <= 13; col++) {
+          row.getCell(col).font = { name: 'Arial', size: 10 };
+          row.getCell(col).border = border;
+        }
+      }
+      var totRowNum = 16 + totalRows, totRow = ws.getRow(totRowNum);
+      totRow.getCell(2).value = 'Total'; totRow.getCell(9).value = sumQty;
+      for (var col2 = 2; col2 <= 13; col2++) { totRow.getCell(col2).font = { name: 'Arial', size: 10, bold: true }; totRow.getCell(col2).border = border; }
+      var fStart = totRowNum + 2;
+      setC('B' + fStart, 'Order Placed by:', true);
+      setC('B' + (fStart + 2), 'Signature', true); setC('E' + (fStart + 2), 'Name', true); setC('H' + (fStart + 2), 'Date', true);
+      [4, 6, 28, 18, 24, 10, 11, 14, 12, 10, 12, 12, 16].forEach(function (w, idx) { ws.getColumn(idx + 1).width = w; });
+      return wb.xlsx.writeBuffer().then(function (b) {
+        downloadBuffer(b, style.replace(/[\\/:*?"<>|]/g, '-') + '_' + today + '.xlsx');
+        return { ok: true, msg: 'YKK file created for ' + style + ' (' + sorted.length + ' lines).' };
+      });
+    }
+
+    function exportPaxar(lines, excess, settings, manual) {
+      var orderNo = (manual.orderNo || '').trim(), factory = (manual.paxarFactoryCode || '').trim();
+      if (!orderNo) return Promise.resolve({ ok: false, msg: 'Please enter Order No. in Manual Entry first.' });
+      if (!factory) return Promise.resolve({ ok: false, msg: 'Please enter Paxar Factory Code in Manual Entry first.' });
+      var px = computePaxar(lines, excess, settings);
+      var mfgDate = fmtYYMMDD(manual.productionDate), vCode = (manual.vendorCode || '').trim();
+      var poFor = function (code) { return orderNo.endsWith('-') ? orderNo + code : orderNo + '-' + code; };
+      var out = [], lineNo = 0;
+      function push(code, qty, ex) {
+        if (!code || qty <= 0) return;
+        lineNo++;
+        out.push([
+          lineNo === 1 ? 'START' : '', lineNo, code, poFor(code), qty, factory, '',
+          ex.h || '', ex.i || '', ex.j || '', '', ex.l || '', ex.m || '', ex.n || '', ex.o || '',
+          ex.p || '', ex.q || '', ex.r || '', ex.s || '', ex.t || '', ex.u || ''
+        ]);
+      }
+      px.traceRows.forEach(function (r) { push(r.labelCode, r.required, { l: 'S', m: mfgDate, n: vCode, o: r.style, t: 'Apparel', u: 'PANTS' }); });
+      px.wovenMainRows.forEach(function (r) { push(r.labelCode, r.required, {}); });
+      px.wovenSizeCoRows.forEach(function (r) { push(r.labelCode, r.required, { p: r.department || '', q: r.sizeGroup || '', r: r.size || '', s: 'MADE IN BANGLADESH', t: r.apparelNonApparel || '', u: r.ptn || '' }); });
+      px.wovenMainSizeRows.forEach(function (r) { push(r.labelCode, r.required, { p: r.department || '', q: r.sizeGroup || '', r: r.size || '', s: 'MADE IN BANGLADESH', t: r.apparelNonApparel || '', u: r.ptn || '' }); });
+      px.aePosRows.forEach(function (r) { push(r.labelCode, r.required, {}); });
+      px.returnTagRows.forEach(function (r) { push(r.labelCode, r.required, { h: r.styleColorSize, i: r.upc, j: r.asin }); });
+      if (!out.length) return Promise.resolve({ ok: false, msg: 'No Paxar requirements found to export.' });
+
+      var wb = new ExcelJS.Workbook();
+      var ws = wb.addWorksheet('Sheet1');
+      var hdrs = ['ORDDATA', 'Line No', 'Item Number', 'PO Number', 'Quantity', 'Vendor', 'VDATA', 'Model# & Color', 'Barcode', 'ASIN SSTD ID', 'VENDOR SKU/MODEL #', 'SC_SUSTAINABLE/CONVENTIONAL', 'YYMMDD_ManufacturingDate', 'Vendor Code', 'Model Number', 'DEPARTMENT', 'SIZE GROUP', 'DISPLAY_SIZE', 'COO_ENGLISH', 'APPAREL / NON-APPAREL', 'PTN'];
+      var hr = ws.addRow(hdrs);
+      hr.eachCell(function (c) { c.font = { name: 'Arial', size: 10, bold: true }; });
+      var txtCols = new Set([9, 10, 13, 14]);
+      out.forEach(function (r) {
+        var row = ws.addRow(r);
+        row.eachCell({ includeEmpty: true }, function (c, colNum) {
+          c.font = { name: 'Arial', size: 10 };
+          if (txtCols.has(colNum)) { c.numFmt = '@'; if (c.value != null) c.value = String(c.value); }
+        });
+      });
+      [13.5, 9, 14, 22, 10, 13, 8, 26, 16, 14, 16, 18, 15, 12, 16, 12, 37, 14, 24, 18, 11].forEach(function (w, idx) {
+        var col = ws.getColumn(idx + 1); col.width = w;
+        if (txtCols.has(idx + 1)) col.numFmt = '@';
+      });
+      return wb.xlsx.writeBuffer().then(function (b) {
+        downloadBuffer(b, 'Paxar_Booking_' + orderNo.replace(/[\\/:*?"<>|]/g, '-') + '_' + fmtDDMMMYYYY() + '.xlsx');
+        return { ok: true, msg: 'Paxar booking file created (' + out.length + ' lines)' };
+      });
+    }
+
+    // ============================================================
+    // 6. REUSABLE UI COMPONENTS
+    // ============================================================
+    function ExcessInput(props) {
+      var val = props.value, onChange = props.onChange, label = props.label || 'Excess % (edit) >';
+      var _s = useState(String(Math.round(val * 100))), txt = _s[0], setTxt = _s[1];
+      useEffect(function () { setTxt(String(Math.round(val * 100))); }, [val]);
+      return h('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } },
+        h('span', { className: 'excess-label' }, label),
+        h('div', { style: { position: 'relative', display: 'inline-flex', alignItems: 'center' } },
+          h('input', {
+            type: 'text', className: 'yellow-input', style: { width: '74px', textAlign: 'right', paddingRight: '20px' },
+            value: txt,
+            onChange: function (e) {
+              var raw = e.target.value; setTxt(raw);
+              var num = Number(raw.replace('%', '').trim());
+              if (raw.trim() === '') onChange(0);
+              else if (isFinite(num) && num >= 0) onChange(num / 100);
+            }
+          }),
+          h('span', { style: { position: 'absolute', right: '7px', color: '#0000FF', fontWeight: 'bold', pointerEvents: 'none', fontSize: '11px' } }, '%')
+        )
+      );
+    }
+
+    function TableCard(props) {
+      return h('div', { className: 'card' },
+        h('div', { className: 'card-header-bar' },
+          h('h3', { className: 'section-title' }, props.title),
+          h('div', { className: 'controls-row' },
+            props.controls,
+            props.onDownload && h('button', { className: 'btn-secondary', onClick: props.onDownload }, 'Download .xlsx')
+          )
+        ),
+        props.children
+      );
+    }
+
+    function DataTable(props) {
+      var cols = props.cols, rows = props.rows, totalRow = props.totalRow;
+      var virtual = props.virtual && rows.length > 80;
+      var _scr = useState(0), scrollTop = _scr[0], setScrollTop = _scr[1];
+      var rowH = 28, viewH = 440;
+      if (!rows.length) return h('div', { className: 'empty-msg' }, 'Nothing to show for this order');
+
+      var start = virtual ? Math.max(0, Math.floor(scrollTop / rowH) - 8) : 0;
+      var end = virtual ? Math.min(rows.length, Math.ceil((scrollTop + viewH) / rowH) + 8) : rows.length;
+      var visible = rows.slice(start, end);
+      var padTop = start * rowH, padBot = (rows.length - end) * rowH;
+
+      return h('div', {
+        className: 'table-scroll',
+        style: virtual ? { maxHeight: viewH + 'px' } : undefined,
+        onScroll: virtual ? function (e) { setScrollTop(e.currentTarget.scrollTop); } : undefined
+      },
+        h('table', { className: 'data-table' },
+          h('thead', null,
+            h('tr', null, cols.map(function (c, idx) {
+              return h('th', {
+                key: idx,
+                className: c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left',
+                style: Object.assign({}, c.width ? { width: c.width, minWidth: c.width } : {}, c.stickyLeft != null ? { position: 'sticky', left: c.stickyLeft + 'px', zIndex: 5 } : {})
+              }, c.header);
+            }))
+          ),
+          h('tbody', null,
+            totalRow && h('tr', { className: 'total-row' },
+              cols.map(function (c, idx) {
+                var val = totalRow[idx] != null ? totalRow[idx] : '';
+                return h('td', {
+                  key: idx,
+                  className: c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left',
+                  style: c.stickyLeft != null ? { position: 'sticky', left: c.stickyLeft + 'px', zIndex: 4, background: '#D9E1F2' } : undefined
+                }, val);
+              })
+            ),
+            padTop > 0 && h('tr', null, h('td', { colSpan: cols.length, style: { height: padTop + 'px', padding: 0, border: 'none' } })),
+            visible.map(function (r, rIdx) {
+              var actualIdx = start + rIdx;
+              return h('tr', { key: actualIdx, className: props.rowClass ? props.rowClass(r, actualIdx) : '' },
+                cols.map(function (c, cIdx) {
+                  var cellVal = c.render ? c.render(r, actualIdx) : r[c.key];
+                  return h('td', {
+                    key: cIdx,
+                    title: typeof cellVal === 'string' || typeof cellVal === 'number' ? String(cellVal) : undefined,
+                    className: (c.className || '') + ' ' + (c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left'),
+                    style: c.stickyLeft != null ? { position: 'sticky', left: c.stickyLeft + 'px', zIndex: 1, background: r.section === 'Pocketing Thread' ? '#FFFBEB' : '#FFFFFF' } : undefined
+                  }, cellVal);
+                })
+              );
+            }),
+            padBot > 0 && h('tr', null, h('td', { colSpan: cols.length, style: { height: padBot + 'px', padding: 0, border: 'none' } }))
+          )
+        )
+      );
+    }
+
+    // ============================================================
+    // 7. ORDER INPUT TAB
+    // ============================================================
+    function OrderInputTab(props) {
+      var orderRows = props.orderRows, setOrderRows = props.setOrderRows;
+      var evaluated = props.evaluated, manual = props.manual, setManual = props.setManual;
+      var fileRef = useRef(null);
+      var _scr = useState(0), scrollTop = _scr[0], setScrollTop = _scr[1];
+      var _err = useState(''), importErr = _err[0], setImportErr = _err[1];
+      var rowH = 29, viewH = 520;
+
+      var activeLines = useMemo(function () { return evaluated.filter(function (l) { return l.status !== ''; }); }, [evaluated]);
+      var missingCount = useMemo(function () { return activeLines.filter(function (l) { return l.status === 'NOT IN MASTER'; }).length; }, [activeLines]);
+      var totalQty = useMemo(function () { return activeLines.reduce(function (s, l) { return s + l.qty; }, 0); }, [activeLines]);
+
+      var fields = ['style', 'color', 'size', 'qtyText', 'asin', 'upc'];
+
+      function updateCell(rIdx, field, val) {
+        setOrderRows(function (prev) {
+          var next = prev.slice();
+          next[rIdx] = Object.assign({}, next[rIdx]);
+          next[rIdx][field] = val;
+          return next;
+        });
+      }
+
+      function handlePaste(e, startRow, startCol) {
+        var text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+        if (!text || (text.indexOf('\t') === -1 && text.indexOf('\n') === -1)) return;
+        e.preventDefault();
+        var rawLines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        if (rawLines.length && rawLines[rawLines.length - 1] === '') rawLines.pop();
+        setOrderRows(function (prev) {
+          var next = prev.slice();
+          var needed = Math.min(1000, startRow + rawLines.length);
+          while (next.length < needed) next.push({ style: '', color: '', size: '', qtyText: '', asin: '', upc: '' });
+          for (var r = 0; r < rawLines.length; r++) {
+            var target = startRow + r;
+            if (target >= 1000) break;
+            var parts = rawLines[r].split('\t');
+            var rowObj = Object.assign({}, next[target]);
+            for (var c = 0; c < parts.length; c++) {
+              var colIdx = startCol + c;
+              if (colIdx >= 6) break;
+              rowObj[fields[colIdx]] = parts[c].trim();
+            }
+            next[target] = rowObj;
+          }
+          return next;
+        });
+      }
+
+      function handleKeyDown(e, rIdx, cIdx) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var nextEl = document.querySelector('[data-cell="' + (rIdx + 1) + '-' + cIdx + '"]');
+          if (nextEl) nextEl.focus();
+        }
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        setImportErr('');
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var wb = XLSX.read(ev.target.result, { type: 'array' });
+            var ws = wb.Sheets[wb.SheetNames[0]];
+            var ref = ws['!ref'];
+            if (!ref) { setImportErr('The Excel sheet appears empty.'); return; }
+            var range = XLSX.utils.decode_range(ref);
+            var imported = [];
+            for (var r = range.s.r; r <= Math.min(range.e.r, range.s.r + 1000); r++) {
+              var rowVals = [];
+              for (var c = 0; c < 6; c++) {
+                var cell = ws[XLSX.utils.encode_cell({ r: r, c: c })];
+                var v = cell ? (cell.w != null ? String(cell.w) : String(cell.v != null ? cell.v : '')) : '';
+                rowVals.push(v.trim());
+              }
+              if (r === range.s.r && /^(style|style\s*no|item)/i.test(rowVals[0])) continue;
+              if (rowVals.some(function (x) { return x !== ''; })) {
+                imported.push({ style: rowVals[0], color: rowVals[1], size: rowVals[2], qtyText: rowVals[3], asin: rowVals[4], upc: rowVals[5] });
+              }
+              if (imported.length >= 1000) break;
+            }
+            while (imported.length < 20) imported.push({ style: '', color: '', size: '', qtyText: '', asin: '', upc: '' });
+            setOrderRows(imported);
+          } catch (err) {
+            setImportErr('Could not read Excel file: ' + err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      var startIdx = Math.max(0, Math.floor(scrollTop / rowH) - 10);
+      var endIdx = Math.min(orderRows.length, Math.ceil((scrollTop + viewH) / rowH) + 10);
+      var padTop = startIdx * rowH, padBot = (orderRows.length - endIdx) * rowH;
+
+      var resultPill = activeLines.length === 0
+        ? h('span', { className: 'pill pill-grey' }, 'Paste an order')
+        : missingCount === 0
+          ? h('span', { className: 'pill pill-ok' }, 'READY')
+          : h('span', { className: 'pill pill-err' }, 'FIX RED LINES');
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' }, h('h2', { className: 'page-title' }, 'NEW ORDER INPUT')),
+        h('div', { className: 'note-strip' }, 'Paste Style No, Color, Size and Order Qty (pcs), plus ASIN and UPC if you have them. Everything else is pulled from Master Data automatically. The Status column must say OK.'),
+        importErr && h('div', { className: 'alert-err' }, importErr),
+        h('div', { className: 'order-layout' },
+          h('div', { className: 'order-left card' },
+            h('div', { className: 'card-header-bar' },
+              h('div', { className: 'controls-row' },
+                h('input', { ref: fileRef, type: 'file', accept: '.xlsx,.xlsm,.xls', style: { display: 'none' }, onChange: function (e) { handleImportFile(e.target.files[0]); e.target.value = ''; } }),
+                h('button', { className: 'btn-secondary', onClick: function () { fileRef.current.click(); } }, 'Import from Excel file'),
+                h('button', {
+                  className: 'btn-danger',
+                  onClick: function () {
+                    if (window.confirm('Clear all order lines? (Master Data and Settings will not be changed.)')) setOrderRows(blankOrderRows(20));
+                  }
+                }, 'Clear order')
+              ),
+              h('span', { style: { fontSize: '10pt', color: '#475569', fontWeight: 'bold' } }, activeLines.length + ' active lines (max 1,000)')
+            ),
+            h('div', {
+              className: 'table-scroll', style: { maxHeight: viewH + 'px' },
+              onScroll: function (e) { setScrollTop(e.currentTarget.scrollTop); }
+            },
+              h('table', { className: 'data-table teal-header', style: { tableLayout: 'fixed', width: '1124px' } },
+                h('thead', null,
+                  h('tr', null,
+                    h('th', { style: { width: '44px' }, className: 'text-center' }, '#'),
+                    h('th', { style: { width: '190px' }, className: 'text-left' }, 'Style No'),
+                    h('th', { style: { width: '170px' }, className: 'text-left' }, 'Color'),
+                    h('th', { style: { width: '120px' }, className: 'text-left' }, 'Size'),
+                    h('th', { style: { width: '120px' }, className: 'text-right' }, 'Order Qty (pcs)'),
+                    h('th', { style: { width: '140px' }, className: 'text-left' }, 'ASIN'),
+                    h('th', { style: { width: '150px' }, className: 'text-left' }, 'UPC'),
+                    h('th', { style: { width: '140px' }, className: 'text-center' }, 'Status')
+                  )
+                ),
+                h('tbody', null,
+                  padTop > 0 && h('tr', null, h('td', { colSpan: 8, style: { height: padTop + 'px', padding: 0, border: 'none' } })),
+                  orderRows.slice(startIdx, endIdx).map(function (row, offset) {
+                    var idx = startIdx + offset;
+                    var ev = evaluated[idx] || {};
+                    var notFound = ev.status === 'NOT IN MASTER';
+                    return h('tr', { key: idx, className: notFound ? 'row-not-found' : '' },
+                      h('td', { className: 'col-no' }, idx + 1),
+                      fields.map(function (f, cIdx) {
+                        var isQty = f === 'qtyText';
+                        return h('td', { key: f, style: { padding: '1px 2px' } },
+                          h('input', {
+                            type: 'text',
+                            'data-cell': idx + '-' + cIdx,
+                            className: 'cell-input' + (isQty && ev.qtyInvalid ? ' invalid' : ''),
+                            style: isQty ? { textAlign: 'right' } : undefined,
+                            value: row[f],
+                            onChange: function (e) { updateCell(idx, f, e.target.value); },
+                            onPaste: function (e) { handlePaste(e, idx, cIdx); },
+                            onKeyDown: function (e) { handleKeyDown(e, idx, cIdx); }
+                          })
+                        );
+                      }),
+                      h('td', { className: 'text-center' },
+                        ev.status === 'OK' ? h('span', { className: 'pill pill-ok' }, 'OK')
+                          : ev.status === 'NOT IN MASTER' ? h('span', { className: 'pill pill-err' }, 'NOT IN MASTER')
+                          : ''
+                      )
+                    );
+                  }),
+                  padBot > 0 && h('tr', null, h('td', { colSpan: 8, style: { height: padBot + 'px', padding: 0, border: 'none' } }))
+                )
+              )
+            )
+          ),
+          h('div', { className: 'order-right' },
+            h('div', { className: 'side-card' },
+              h('div', { className: 'side-card-head' }, 'ORDER CHECK'),
+              h('div', { className: 'side-card-body' },
+                h('div', { className: 'kv-row' }, h('span', null, 'Order lines'), h('strong', null, fmtNum(activeLines.length))),
+                h('div', { className: 'kv-row' }, h('span', null, 'Total order qty (pcs)'), h('strong', null, fmtNum(totalQty))),
+                h('div', { className: 'kv-row' }, h('span', null, 'Lines not in master'), h('strong', { style: missingCount > 0 ? { color: '#B91C1C' } : undefined }, fmtNum(missingCount))),
+                h('div', { className: 'kv-row' }, h('span', null, 'Result'), resultPill)
+              )
+            ),
+            h('div', { className: 'side-card' },
+              h('div', { className: 'side-card-head' }, 'MANUAL ENTRY'),
+              h('div', { className: 'side-card-body' },
+                [
+                  { label: 'Production Date', key: 'productionDate', type: 'date' },
+                  { label: 'Paxar Factory Code', key: 'paxarFactoryCode', type: 'text' },
+                  { label: 'Vendor Code', key: 'vendorCode', type: 'text' },
+                  { label: 'Order No', key: 'orderNo', type: 'text' }
+                ].map(function (fld) {
+                  return h('div', { key: fld.key, style: { marginBottom: '10px' } },
+                    h('label', { style: { display: 'block', fontSize: '10pt', marginBottom: '3px', fontWeight: 'bold' } }, fld.label),
+                    h('input', {
+                      type: fld.type, className: 'yellow-input', style: { width: '100%', height: '32px' },
+                      value: manual[fld.key],
+                      onChange: function (e) {
+                        var v = e.target.value;
+                        setManual(function (prev) { var n = Object.assign({}, prev); n[fld.key] = v; return n; });
+                      }
+                    })
+                  );
+                }),
+                h('div', { style: { fontSize: '9pt', color: '#475569' } }, 'Type these by hand whenever they change.')
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============================================================
+    // 8. MASTER DATA TAB
+    // ============================================================
+    function MasterDataTab(props) {
+      var masterRows = props.masterRows, setMasterRows = props.setMasterRows;
+      var masterMeta = props.masterMeta, setMasterMeta = props.setMasterMeta;
+      var duplicateKeys = props.duplicateKeys;
+      var fileRef = useRef(null);
+      var _prog = useState(null), progress = _prog[0], setProgress = _prog[1];
+      var _err = useState(''), errMsg = _err[0], setErrMsg = _err[1];
+      var _search = useState(''), search = _search[0], setSearch = _search[1];
+      var _scr = useState(0), scrollTop = _scr[0], setScrollTop = _scr[1];
+      var _edit = useState(null), editing = _edit[0], setEditing = _edit[1]; // { id, key, val }
+
+      function processFile(file) {
+        if (!file) return;
+        setErrMsg('');
+        setProgress({ pct: 10, text: 'Reading Excel workbook...' });
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          setTimeout(function () {
+            try {
+              setProgress({ pct: 35, text: 'Parsing Master_Data sheet...' });
+              var wb = XLSX.read(ev.target.result, { type: 'array' });
+              var sheetName = wb.SheetNames.indexOf('Master_Data') !== -1 ? 'Master_Data' : wb.SheetNames[0];
+              var ws = wb.Sheets[sheetName];
+              var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+              if (!aoa.length) { setErrMsg('The selected sheet is empty.'); setProgress(null); return; }
+
+              var rawHeaders = aoa[0].map(function (x) { return String(x || ''); });
+              var normMap = new Map(), compactMap = new Map();
+              rawHeaders.forEach(function (rh, idx) {
+                var nh = normHeader(rh);
+                if (nh === 'lookup key (auto - do not edit)') return;
+                if (nh && !normMap.has(nh)) normMap.set(nh, idx);
+                var ch = normHeaderCompact(rh);
+                if (ch && !compactMap.has(ch)) compactMap.set(ch, idx);
+              });
+
+              var colIdxByField = {};
+              var missing = [];
+              MASTER_FIELDS.forEach(function (f) {
+                var found = -1;
+                for (var a = 0; a < f.aliases.length; a++) {
+                  var n1 = normHeader(f.aliases[a]);
+                  if (normMap.has(n1)) { found = normMap.get(n1); break; }
+                  var n2 = normHeaderCompact(f.aliases[a]);
+                  if (compactMap.has(n2)) { found = compactMap.get(n2); break; }
+                }
+                if (found === -1) missing.push(f.label);
+                else colIdxByField[f.key] = found;
+              });
+
+              if (missing.length) {
+                setErrMsg('Missing required headers in sheet "' + sheetName + '": ' + missing.join(', '));
+                setProgress(null);
+                return;
+              }
+
+              var total = aoa.length - 1;
+              var parsed = [];
+              var stylesSet = new Set();
+              var chunkSize = 1500;
+              var pos = 1;
+
+              function nextChunk() {
+                var limit = Math.min(aoa.length, pos + chunkSize);
+                for (var r = pos; r < limit; r++) {
+                  var rowArr = aoa[r];
+                  var styleVal = cleanText(rowArr[colIdxByField.style]);
+                  if (!styleVal) continue;
+                  var obj = { id: parsed.length + 1 };
+                  for (var fi = 0; fi < MASTER_FIELDS.length; fi++) {
+                    var fld = MASTER_FIELDS[fi];
+                    var rawVal = rowArr[colIdxByField[fld.key]];
+                    obj[fld.key] = fld.type === 'num' ? cleanNum(rawVal) : cleanText(rawVal);
+                  }
+                  stylesSet.add(obj.style);
+                  parsed.push(obj);
+                }
+                pos = limit;
+                var pct = 35 + Math.round((pos / aoa.length) * 60);
+                setProgress({ pct: pct, text: 'Processing rows ' + fmtNum(pos - 1) + ' / ' + fmtNum(total) + '...' });
+                if (pos < aoa.length) {
+                  setTimeout(nextChunk, 0);
+                } else {
+                  setMasterRows(parsed);
+                  setMasterMeta({
+                    fileName: file.name,
+                    rowCount: parsed.length,
+                    distinctStyles: stylesSet.size,
+                    loadedAt: new Date().toLocaleString(),
+                    duplicateKeys: buildMasterLookup(parsed).duplicateKeys
+                  });
+                  setProgress(null);
+                }
+              }
+              nextChunk();
+            } catch (err) {
+              setErrMsg('Error parsing workbook: ' + err.message);
+              setProgress(null);
+            }
+          }, 20);
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      var filtered = useMemo(function () {
+        var q = search.trim().toLowerCase();
+        if (!q) return masterRows;
+        return masterRows.filter(function (r) {
+          for (var i = 0; i < MASTER_FIELDS.length; i++) {
+            var v = r[MASTER_FIELDS[i].key];
+            if (String(v).toLowerCase().indexOf(q) !== -1) return true;
+          }
+          return false;
+        });
+      }, [masterRows, search]);
+
+      var rowH = 28, viewH = 440;
+      var startIdx = Math.max(0, Math.floor(scrollTop / rowH) - 8);
+      var endIdx = Math.min(filtered.length, Math.ceil((scrollTop + viewH) / rowH) + 8);
+      var padTop = startIdx * rowH, padBot = (filtered.length - endIdx) * rowH;
+
+      function commitEdit() {
+        if (!editing) return;
+        var fld = MASTER_FIELDS.find(function (f) { return f.key === editing.key; });
+        var newVal = fld && fld.type === 'num' ? cleanNum(editing.val) : cleanText(editing.val);
+        setMasterRows(function (prev) {
+          return prev.map(function (r) {
+            if (r.id !== editing.id) return r;
+            var u = Object.assign({}, r);
+            u[editing.key] = newVal;
+            return u;
+          });
+        });
+        setEditing(null);
+      }
+
+      function downloadMasterXlsx() {
+        var hdrs = MASTER_FIELDS.map(function (f) { return f.label; });
+        var rows = masterRows.map(function (r) { return MASTER_FIELDS.map(function (f) { return r[f.key]; }); });
+        exportSingleTable('Master_Data', hdrs, rows, 'Master_Data_Export_' + fmtDDMMMYYYY() + '.xlsx');
+      }
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' }, h('h2', { className: 'page-title' }, 'MASTER DATA')),
+        h('div', { className: 'note-strip' }, 'Upload your workbook. Only the sheet named Master_Data is read (if there is no such sheet, the first sheet is used).'),
+        errMsg && h('div', { className: 'alert-err' }, errMsg),
+        h('input', { ref: fileRef, type: 'file', accept: '.xlsx,.xlsm', style: { display: 'none' }, onChange: function (e) { processFile(e.target.files[0]); e.target.value = ''; } }),
+        !masterRows.length && h('div', {
+          className: 'dropzone',
+          onClick: function () { fileRef.current.click(); },
+          onDragOver: function (e) { e.preventDefault(); },
+          onDrop: function (e) { e.preventDefault(); processFile(e.dataTransfer.files[0]); }
+        }, 'Drop the Excel file here or click to choose (.xlsx / .xlsm)'),
+        progress && h('div', { className: 'card' },
+          h('div', { style: { marginBottom: '6px', fontWeight: 'bold', color: '#0F766E' } }, progress.text + ' (' + progress.pct + '%)'),
+          h('div', { style: { height: '10px', background: '#E2E8F0', borderRadius: '999px', overflow: 'hidden' } },
+            h('div', { style: { width: progress.pct + '%', height: '100%', background: '#0F766E' } })
+          )
+        ),
+        masterMeta && masterRows.length > 0 && h('div', { className: 'alert-ok' },
+          h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } },
+            h('div', null,
+              h('strong', null, 'Loaded: ' + masterMeta.fileName),
+              ' — ', fmtNum(masterRows.length), ' rows, ', fmtNum(masterMeta.distinctStyles), ' distinct styles (loaded ', masterMeta.loadedAt, ')'
+            ),
+            h('div', { className: 'controls-row' },
+              h('button', { className: 'btn-secondary', onClick: function () { fileRef.current.click(); } }, 'Replace master data'),
+              h('button', { className: 'btn-secondary', onClick: downloadMasterXlsx }, 'Download as .xlsx'),
+              h('button', {
+                className: 'btn-danger',
+                onClick: function () {
+                  if (window.confirm('Remove Master Data from this browser?')) {
+                    setMasterRows([]); setMasterMeta(null);
+                    dbDel('masterRows'); dbDel('masterMeta');
+                  }
+                }
+              }, 'Remove from this browser')
+            )
+          )
+        ),
+        duplicateKeys.length > 0 && h('div', { className: 'alert-warn' },
+          h('strong', null, 'Duplicate Style | Color | Size keys found (' + duplicateKeys.length + '): '),
+          'The first row is used, like Excel does. Examples: ', duplicateKeys.slice(0, 5).join('; ')
+        ),
+        masterRows.length > 0 && h('div', { className: 'card' },
+          h('div', { className: 'card-header-bar' },
+            h('div', { className: 'controls-row' },
+              h('strong', null, 'Search Master Data:'),
+              h('input', {
+                type: 'text', placeholder: 'Filter across all columns...',
+                style: { height: '32px', padding: '0 10px', border: '1px solid #CBD5E1', borderRadius: '4px', width: '280px' },
+                value: search, onChange: function (e) { setSearch(e.target.value); setScrollTop(0); }
+              })
+            ),
+            h('span', { style: { fontSize: '9pt', color: '#475569' } }, 'Showing ' + fmtNum(filtered.length) + ' rows (double-click any cell to edit)')
+          ),
+          h('div', {
+            className: 'table-scroll', style: { maxHeight: viewH + 'px' },
+            onScroll: function (e) { setScrollTop(e.currentTarget.scrollTop); }
+          },
+            h('table', { className: 'data-table' },
+              h('thead', null,
+                h('tr', null, MASTER_FIELDS.map(function (f, idx) {
+                  return h('th', {
+                    key: f.key,
+                    className: f.type === 'num' ? 'text-right' : 'text-left',
+                    style: idx === 0 ? { position: 'sticky', left: 0, zIndex: 5, minWidth: '150px' } : { minWidth: '120px' }
+                  }, f.label);
+                }))
+              ),
+              h('tbody', null,
+                padTop > 0 && h('tr', null, h('td', { colSpan: MASTER_FIELDS.length, style: { height: padTop + 'px', padding: 0, border: 'none' } })),
+                filtered.slice(startIdx, endIdx).map(function (row) {
+                  return h('tr', { key: row.id }, MASTER_FIELDS.map(function (f, idx) {
+                    var isEd = editing && editing.id === row.id && editing.key === f.key;
+                    return h('td', {
+                      key: f.key,
+                      className: f.type === 'num' ? 'text-right' : 'text-left',
+                      style: idx === 0 ? { position: 'sticky', left: 0, zIndex: 1, background: '#FFFFFF', fontWeight: 'bold' } : undefined,
+                      onDoubleClick: function () { setEditing({ id: row.id, key: f.key, val: String(row[f.key]) }); }
+                    }, isEd ? h('input', {
+                      autoFocus: true, className: 'yellow-input', style: { width: '100%', height: '24px' },
+                      value: editing.val,
+                      onChange: function (e) { setEditing({ id: editing.id, key: editing.key, val: e.target.value }); },
+                      onBlur: commitEdit,
+                      onKeyDown: function (e) { if (e.key === 'Enter') commitEdit(); if (e.key === 'Escape') setEditing(null); }
+                    }) : String(row[f.key]));
+                  }));
+                }),
+                padBot > 0 && h('tr', null, h('td', { colSpan: MASTER_FIELDS.length, style: { height: padBot + 'px', padding: 0, border: 'none' } }))
+              )
+            )
+          )
+        )
+      );
+    }
+
+    // ============================================================
+    // 9. REQUIREMENT TABS (Fabric, Trims, Elastic, Thread, Packing, Paxar, FOB, Wash)
+    // ============================================================
+    function FabricTab(props) {
+      var data = useMemo(function () { return computeFabric(props.lines, props.excess); }, [props.lines, props.excess]);
+      var ex = props.excess, setEx = props.setExcess;
+      var sTotG = data.shellRows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var sTotR = data.shellRows.reduce(function (s, r) { return s + r.required; }, 0);
+      var pTotG = data.pocketingRows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var pTotR = data.pocketingRows.reduce(function (s, r) { return s + r.required; }, 0);
+      var iTotG = data.interliningRows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var iTotR = data.interliningRows.reduce(function (s, r) { return s + r.required; }, 0);
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' }, h('h2', { className: 'page-title' }, 'FABRIC REQUIREMENT')),
+        h('div', { className: 'note-strip' }, 'Required yds = garments × consumption ÷ 12 × (1 + excess %). Type the excess % in the yellow cell above each table (default 0%). Interlining with zero requirement is not shown.'),
+        h(TableCard, {
+          title: '1. Shell / Main Fabric',
+          controls: h(ExcessInput, { value: ex.shell, onChange: function (v) { setEx('shell', v); } }),
+          onDownload: function () { exportSingleTable('Shell Fabric', ['No.', 'Style No', 'Fabric Ref Code', 'Supplier', 'Consumption (yds / 12 pcs)', 'Garments (pcs)', 'Excess %', 'Required (yds)'], data.shellRows.map(function (r, i) { return [i + 1, r.style, r.fabricCode, r.supplier, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }), 'Fabric_Shell_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.shellRows,
+          totalRow: ['', 'TOTAL', '', '', '', fmtNum(sTotG), '', fmtNum(sTotR, 2)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Fabric Ref Code', key: 'fabricCode' }, { header: 'Supplier', key: 'supplier' },
+            { header: 'Consumption (yds / 12 pcs)', align: 'right', render: function (r) { return fmtNum(r.consumption, 2); } },
+            { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (yds)', align: 'right', render: function (r) { return fmtNum(r.required, 2); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '2. Pocketing Fabric',
+          controls: h(ExcessInput, { value: ex.pocketing, onChange: function (v) { setEx('pocketing', v); } }),
+          onDownload: function () { exportSingleTable('Pocketing Fabric', ['No.', 'Style No', 'Pocketing Color', 'Consumption (yds / 12 pcs)', 'Garments (pcs)', 'Excess %', 'Required (yds)'], data.pocketingRows.map(function (r, i) { return [i + 1, r.style, r.pocketingColor, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }), 'Fabric_Pocketing_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.pocketingRows,
+          totalRow: ['', 'TOTAL', '', '', fmtNum(pTotG), '', fmtNum(pTotR, 2)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Pocketing Color', key: 'pocketingColor' },
+            { header: 'Consumption (yds / 12 pcs)', align: 'right', render: function (r) { return fmtNum(r.consumption, 2); } },
+            { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (yds)', align: 'right', render: function (r) { return fmtNum(r.required, 2); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '3. Interlining',
+          controls: h(ExcessInput, { value: ex.interlining, onChange: function (v) { setEx('interlining', v); } }),
+          onDownload: function () { exportSingleTable('Interlining', ['No.', 'Style No', 'Color', 'Consumption (yds / 12 pcs)', 'Garments (pcs)', 'Excess %', 'Required (yds)'], data.interliningRows.map(function (r, i) { return [i + 1, r.style, r.color, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }), 'Fabric_Interlining_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.interliningRows,
+          totalRow: ['', 'TOTAL', '', '', fmtNum(iTotG), '', fmtNum(iTotR, 2)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Color', key: 'color' },
+            { header: 'Consumption (yds / 12 pcs)', align: 'right', render: function (r) { return fmtNum(r.consumption, 2); } },
+            { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (yds)', align: 'right', render: function (r) { return fmtNum(r.required, 2); } }
+          ]
+        }))
+      );
+    }
+
+    function TrimsTab(props) {
+      var data = useMemo(function () { return computeTrims(props.lines, props.excess); }, [props.lines, props.excess]);
+      var ex = props.excess, setEx = props.setExcess;
+      var _bs = useState(''), bookingStyle = _bs[0], setBookingStyle = _bs[1];
+      var _msg = useState(null), msg = _msg[0], setMsg = _msg[1];
+
+      var zipStyles = useMemo(function () {
+        var s = [], seen = new Set();
+        data.zipperRows.forEach(function (r) { if (!seen.has(r.style)) { seen.add(r.style); s.push(r.style); } });
+        return s;
+      }, [data.zipperRows]);
+
+      useEffect(function () {
+        if (bookingStyle && zipStyles.indexOf(bookingStyle) === -1) setBookingStyle('');
+      }, [zipStyles, bookingStyle]);
+
+      var zNet = data.zipperRows.reduce(function (s, r) { return s + r.net; }, 0);
+      var zReq = data.zipperRows.reduce(function (s, r) { return s + r.required; }, 0);
+      var bGar = data.buttonRows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var bReq = data.buttonRows.reduce(function (s, r) { return s + r.required; }, 0);
+      var rGar = data.rivetRows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var rReq = data.rivetRows.reduce(function (s, r) { return s + r.required; }, 0);
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' },
+          h('h2', { className: 'page-title' }, 'TRIMS REQUIREMENT - Zipper / Button / Rivet'),
+          h('div', { className: 'controls-row' },
+            h('span', { className: 'excess-label' }, 'Booking style >'),
+            h('select', {
+              className: 'yellow-input', style: { width: '200px', fontSize: '11pt' },
+              value: bookingStyle, onChange: function (e) { setBookingStyle(e.target.value); setMsg(null); }
+            },
+              h('option', { value: '' }, '-- Choose Style --'),
+              zipStyles.map(function (st) { return h('option', { key: st, value: st }, st); })
+            ),
+            h('button', {
+              className: 'btn-primary',
+              onClick: function () {
+                exportYKK(bookingStyle, data.zipperRows, props.settings).then(function (res) { setMsg(res); });
+              }
+            }, 'Create YKK Zipper File')
+          )
+        ),
+        msg && h('div', { className: msg.ok ? 'alert-ok' : 'alert-err' }, msg.msg),
+        h('div', { className: 'note-strip' }, 'Required = garments × consumption × (1 + excess %), rounded up. Excess % cell is above each table.'),
+        h(TableCard, {
+          title: '1. Zipper (by Style / Color)',
+          controls: h(ExcessInput, { value: ex.zipper, onChange: function (v) { setEx('zipper', v); } }),
+          onDownload: function () { exportSingleTable('Zipper', ['No.', 'Style No', 'Color', 'Zipper Description', 'Tape Color', 'Length (in)', 'Net (pcs)', 'Excess %', 'Required (pcs)'], data.zipperRows.map(function (r, i) { return [i + 1, r.style, r.color, r.zipperDescription, r.tapeColor, r.length, r.net, fmtPct(r.excess), r.required]; }), 'Trims_Zipper_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.zipperRows,
+          totalRow: ['', 'TOTAL', '', '', '', '', fmtNum(zNet), '', fmtNum(zReq)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Color', key: 'color' },
+            { header: 'Zipper Description', key: 'zipperDescription' }, { header: 'Tape Color', key: 'tapeColor' },
+            { header: 'Length (in)', align: 'right', key: 'length' },
+            { header: 'Net (pcs)', align: 'right', render: function (r) { return fmtNum(r.net); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (pcs)', align: 'right', render: function (r) { return fmtNum(r.required); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '2. Button (by Style / Color)',
+          controls: h(ExcessInput, { value: ex.button, onChange: function (v) { setEx('button', v); } }),
+          onDownload: function () { exportSingleTable('Button', ['No.', 'Style No', 'Color', 'Button Details', 'Consumption (pcs / garment)', 'Garments (pcs)', 'Excess %', 'Required (pcs)'], data.buttonRows.map(function (r, i) { return [i + 1, r.style, r.color, r.details, r.consumption, r.garments, fmtPct(r.excess), r.required]; }), 'Trims_Button_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.buttonRows,
+          totalRow: ['', 'TOTAL', '', '', '', fmtNum(bGar), '', fmtNum(bReq)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Color', key: 'color' }, { header: 'Button Details', key: 'details' },
+            { header: 'Consumption (pcs / garment)', align: 'right', render: function (r) { return fmtNum(r.consumption, 2); } },
+            { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (pcs)', align: 'right', render: function (r) { return fmtNum(r.required); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '3. Rivet (by Style / Color)',
+          controls: h(ExcessInput, { value: ex.rivet, onChange: function (v) { setEx('rivet', v); } }),
+          onDownload: function () { exportSingleTable('Rivet', ['No.', 'Style No', 'Color', 'Rivet Details', 'Consumption (pcs / garment)', 'Garments (pcs)', 'Excess %', 'Required (pcs)'], data.rivetRows.map(function (r, i) { return [i + 1, r.style, r.color, r.details, r.consumption, r.garments, fmtPct(r.excess), r.required]; }), 'Trims_Rivet_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.rivetRows,
+          totalRow: ['', 'TOTAL', '', '', '', fmtNum(rGar), '', fmtNum(rReq)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Color', key: 'color' }, { header: 'Rivet Details', key: 'details' },
+            { header: 'Consumption (pcs / garment)', align: 'right', render: function (r) { return fmtNum(r.consumption, 2); } },
+            { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (pcs)', align: 'right', render: function (r) { return fmtNum(r.required); } }
+          ]
+        }))
+      );
+    }
+
+    function ElasticTab(props) {
+      var rows = useMemo(function () { return computeElastic(props.lines, props.excess); }, [props.lines, props.excess]);
+      var totG = rows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var totR = rows.reduce(function (s, r) { return s + r.required; }, 0);
+      return h('div', null,
+        h('div', { className: 'page-title-row' }, h('h2', { className: 'page-title' }, 'ELASTIC REQUIREMENT - W/B Elastic')),
+        h('div', { className: 'note-strip' }, 'Required yds = garments × consumption (yds / pc) × (1 + excess %). N/A styles are not listed.'),
+        h(TableCard, {
+          title: 'Elastic by Style',
+          controls: h(ExcessInput, { value: props.excess.elastic, onChange: function (v) { props.setExcess('elastic', v); } }),
+          onDownload: function () { exportSingleTable('Elastic', ['No.', 'Style No', 'Item', 'Item Color', 'Width (cm)', 'Quality', 'Consumption (yds / pc)', 'Garments (pcs)', 'Excess %', 'Required (yds)'], rows.map(function (r, i) { return [i + 1, r.style, r.item, r.color, r.width, r.quality, r.consumption, r.garments, fmtPct(r.excess), Number(r.required.toFixed(2))]; }), 'Elastic_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: rows,
+          totalRow: ['', 'TOTAL', '', '', '', '', '', fmtNum(totG), '', fmtNum(totR, 2)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Item', key: 'item' }, { header: 'Item Color', key: 'color' },
+            { header: 'Width (cm)', align: 'right', key: 'width' }, { header: 'Quality', key: 'quality' },
+            { header: 'Consumption (yds / pc)', align: 'right', render: function (r) { return fmtNum(r.consumption, 2); } },
+            { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (yds)', align: 'right', render: function (r) { return fmtNum(r.required, 2); } }
+          ]
+        }))
+      );
+    }
+
+    function ThreadTab(props) {
+      var manualWastage = props.manualWastage, setManualWastage = props.setManualWastage;
+      var _txt = useState(manualWastage === null ? '' : String(Math.round(manualWastage * 100))), txt = _txt[0], setTxt = _txt[1];
+      useEffect(function () { setTxt(manualWastage === null ? '' : String(Math.round(manualWastage * 100))); }, [manualWastage]);
+
+      var data = useMemo(function () { return computeThread(props.lines, props.settings, manualWastage); }, [props.lines, props.settings, manualWastage]);
+      var m80 = 0, m60 = 0, m27 = 0, c80 = 0, c60 = 0, c27 = 0;
+      data.rows.forEach(function (r) {
+        m80 += r.tex80Meters; m60 += r.tex60Meters; m27 += r.tex27Meters;
+        c80 += r.tex80Cones; c60 += r.tex60Cones; c27 += r.tex27Cones;
+      });
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' },
+          h('h2', { className: 'page-title' }, 'THREAD REQUIREMENT - Style / Color wise (cones)'),
+          h('div', { className: 'controls-row' },
+            h('span', { className: 'manual-override-label' }, 'Manual wastage % (blank = tiers) >'),
+            h('div', { style: { position: 'relative', display: 'inline-flex', alignItems: 'center' } },
+              h('input', {
+                type: 'text', className: 'yellow-input', style: { width: '80px', textAlign: 'right', paddingRight: '20px' },
+                placeholder: 'Tiers', value: txt,
+                onChange: function (e) {
+                  var raw = e.target.value; setTxt(raw);
+                  var cleaned = raw.replace('%', '').trim();
+                  if (cleaned === '') setManualWastage(null);
+                  else { var n = Number(cleaned); if (isFinite(n) && n >= 0) setManualWastage(n / 100); }
+                }
+              }),
+              h('span', { style: { position: 'absolute', right: '7px', color: '#0000FF', fontWeight: 'bold', pointerEvents: 'none', fontSize: '11px' } }, '%')
+            )
+          )
+        ),
+        h('div', { className: 'note-strip' }, 'Meters = garments × consumption (m / garment). Cones = meters × (1 + wastage %) ÷ meters per cone, rounded up. Wastage % comes from the garment-qty tiers on Settings; type a % in the yellow cell to override all rows (blank = tiers). Pocketing thread rows sit under each style.'),
+        h('div', { className: 'thread-split' },
+          h('div', { className: 'thread-main' },
+            h(TableCard, {
+              title: 'Thread Requirement (Main & Pocketing)',
+              onDownload: function () {
+                exportSingleTable('Thread', ['No.', 'Style No', 'Section', 'Garment Color', 'Pocketing Color', 'Thread Code', 'Garments (color-wise)', 'Wastage %', 'Tex 80 (m)', 'Tex 60 (m)', 'Tex 27 (m)', 'Tex 80 (cones)', 'Tex 60 (cones)', 'Tex 27 (cones)'],
+                  data.rows.map(function (r, i) { return [i + 1, r.style, r.section, r.garmentColor, r.pocketingColor, r.threadCode, r.garmentsColorWise, fmtPct(r.wastage), Math.round(r.tex80Meters), Math.round(r.tex60Meters), Math.round(r.tex27Meters), r.tex80Cones, r.tex60Cones, r.tex27Cones]; }),
+                  'Thread_' + fmtDDMMMYYYY() + '.xlsx');
+              }
+            }, h(DataTable, {
+              rows: data.rows,
+              rowClass: function (r) { return r.section === 'Pocketing Thread' ? 'row-pocketing' : ''; },
+              totalRow: ['', 'TOTAL', '', '', '', '', '', '', fmtNum(Math.round(m80)), fmtNum(Math.round(m60)), fmtNum(Math.round(m27)), fmtNum(c80), fmtNum(c60), fmtNum(c27)],
+              cols: [
+                { header: 'No.', align: 'center', width: '48px', stickyLeft: 0, className: 'col-no', render: function (_, i) { return i + 1; } },
+                { header: 'Style No', key: 'style', width: '130px', stickyLeft: 48 },
+                { header: 'Section', width: '125px', stickyLeft: 178, render: function (r) { return h('span', { className: r.section === 'Main Thread' ? 'pill pill-main' : 'pill pill-pkt' }, r.section); } },
+                { header: 'Garment Color', key: 'garmentColor', width: '115px', stickyLeft: 303 },
+                { header: 'Pocketing Color', key: 'pocketingColor', width: '115px', stickyLeft: 418 },
+                { header: 'Thread Code', key: 'threadCode' },
+                { header: 'Garments (color-wise)', align: 'right', render: function (r) { return fmtNum(r.garmentsColorWise); } },
+                { header: 'Wastage %', align: 'right', render: function (r) { return fmtPct(r.wastage); } },
+                { header: 'Tex 80 (m)', align: 'right', render: function (r) { return fmtNum(Math.round(r.tex80Meters)); } },
+                { header: 'Tex 60 (m)', align: 'right', render: function (r) { return fmtNum(Math.round(r.tex60Meters)); } },
+                { header: 'Tex 27 (m)', align: 'right', render: function (r) { return fmtNum(Math.round(r.tex27Meters)); } },
+                { header: 'Tex 80 (cones)', align: 'right', render: function (r) { return fmtNum(r.tex80Cones); } },
+                { header: 'Tex 60 (cones)', align: 'right', render: function (r) { return fmtNum(r.tex60Cones); } },
+                { header: 'Tex 27 (cones)', align: 'right', render: function (r) { return fmtNum(r.tex27Cones); } }
+              ]
+            }))
+          ),
+          h('div', { className: 'thread-side' },
+            h(TableCard, {
+              title: 'Style-wise total cones (main + pocketing)',
+              onDownload: function () {
+                exportSingleTable('Thread Style Totals', ['No.', 'Style No', 'Tex 80 (cones)', 'Tex 60 (cones)', 'Tex 27 (cones)'],
+                  data.styleTotals.map(function (r, i) { return [i + 1, r.style, r.tex80Cones, r.tex60Cones, r.tex27Cones]; }),
+                  'Thread_Style_Totals_' + fmtDDMMMYYYY() + '.xlsx');
+              }
+            }, h(DataTable, {
+              rows: data.styleTotals,
+              totalRow: ['', 'TOTAL', fmtNum(c80), fmtNum(c60), fmtNum(c27)],
+              cols: [
+                { header: 'No.', align: 'center', width: '48px', className: 'col-no', render: function (_, i) { return i + 1; } },
+                { header: 'Style No', key: 'style' },
+                { header: 'Tex 80 (cones)', align: 'right', render: function (r) { return fmtNum(r.tex80Cones); } },
+                { header: 'Tex 60 (cones)', align: 'right', render: function (r) { return fmtNum(r.tex60Cones); } },
+                { header: 'Tex 27 (cones)', align: 'right', render: function (r) { return fmtNum(r.tex27Cones); } }
+              ]
+            }))
+          )
+        )
+      );
+    }
+
+    function PackingTab(props) {
+      var data = useMemo(function () { return computePacking(props.lines, props.excess, props.settings); }, [props.lines, props.excess, props.settings]);
+      var ex = props.excess, setEx = props.setExcess;
+      var pNet = data.polybagRows.reduce(function (s, r) { return s + r.net; }, 0);
+      var pReq = data.polybagRows.reduce(function (s, r) { return s + r.required; }, 0);
+      var cGar = data.cartonRows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var cNet = data.cartonRows.reduce(function (s, r) { return s + r.netCartons; }, 0);
+      var sCtn = data.stickerRows.reduce(function (s, r) { return s + r.cartonsRequired; }, 0);
+      var sAba = data.stickerRows.reduce(function (s, r) { return s + r.abaRequired; }, 0);
+      var sTrn = data.stickerRows.reduce(function (s, r) { return s + r.transRequired; }, 0);
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' }, h('h2', { className: 'page-title' }, 'PACKING REQUIREMENT - Polybag, Carton, Gum Tape, Stickers')),
+        h('div', { className: 'note-strip' }, 'Type the excess % in the yellow cell above each table. Cartons = qty ÷ pcs per carton, rounded up per Style/Color/Size line, then + excess %. Gum tape and stickers are based on Cartons Required.'),
+        h(TableCard, {
+          title: '1. Polybag (by Style)',
+          controls: h(ExcessInput, { value: ex.polybag, onChange: function (v) { setEx('polybag', v); } }),
+          onDownload: function () { exportSingleTable('Polybag', ['No.', 'Style No', 'Polybag Measurement', 'Net (pcs)', 'Excess %', 'Required (pcs)'], data.polybagRows.map(function (r, i) { return [i + 1, r.style, r.measurement, r.net, fmtPct(r.excess), r.required]; }), 'Packing_Polybag_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.polybagRows,
+          totalRow: ['', 'TOTAL', '', fmtNum(pNet), '', fmtNum(pReq)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Polybag Measurement', key: 'measurement' },
+            { header: 'Net (pcs)', align: 'right', render: function (r) { return fmtNum(r.net); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Required (pcs)', align: 'right', render: function (r) { return fmtNum(r.required); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '2. Carton (by Style)',
+          controls: h(ExcessInput, { value: ex.carton, onChange: function (v) { setEx('carton', v); } }),
+          onDownload: function () { exportSingleTable('Carton', ['No.', 'Style No', 'Carton Measurement (in)', 'Garments (pcs)', 'Net Cartons', 'Excess %', 'Cartons Required'], data.cartonRows.map(function (r, i) { return [i + 1, r.style, r.measurement, r.garments, r.netCartons, fmtPct(r.excess), r.cartonsRequired]; }), 'Packing_Carton_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.cartonRows,
+          totalRow: ['', 'TOTAL', '', fmtNum(cGar), fmtNum(cNet), '', fmtNum(data.totalCartonsRequired)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Carton Measurement (in)', key: 'measurement' },
+            { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Net Cartons', align: 'right', render: function (r) { return fmtNum(r.netCartons); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Cartons Required', align: 'right', render: function (r) { return fmtNum(r.cartonsRequired); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '3. Gum Tape',
+          controls: h(ExcessInput, { value: ex.gumTape, onChange: function (v) { setEx('gumTape', v); } }),
+          onDownload: function () { exportSingleTable('Gum Tape', ['Cartons Required', 'Cartons per Roll', 'Excess %', 'Gum Tape Rolls Required'], [[data.totalCartonsRequired, data.perRoll, fmtPct(ex.gumTape), data.gumTapeRolls]], 'Packing_GumTape_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.totalCartonsRequired > 0 ? [{ ctn: data.totalCartonsRequired, pr: data.perRoll, ex: ex.gumTape, rolls: data.gumTapeRolls }] : [],
+          cols: [
+            { header: 'Cartons Required', align: 'right', render: function (r) { return fmtNum(r.ctn); } },
+            { header: 'Cartons per Roll', align: 'right', render: function (r) { return fmtNum(r.pr); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.ex); } },
+            { header: 'Gum Tape Rolls Required', align: 'right', render: function (r) { return fmtNum(r.rolls); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '4. Stickers (by Style), per carton',
+          controls: h('div', { className: 'controls-row' },
+            h(ExcessInput, { label: 'ABA Excess % >', value: ex.abaSticker, onChange: function (v) { setEx('abaSticker', v); } }),
+            h(ExcessInput, { label: 'Transparent Excess % >', value: ex.transparentSticker, onChange: function (v) { setEx('transparentSticker', v); } })
+          ),
+          onDownload: function () { exportSingleTable('Stickers', ['No.', 'Style No', 'Cartons Required', 'ABA Security Sticker / Ctn', 'ABA Excess %', 'ABA Security Sticker Required (pcs)', 'Transparent Sticker / Ctn', 'Transparent Excess %', 'Transparent Sticker Required (pcs)'], data.stickerRows.map(function (r, i) { return [i + 1, r.style, r.cartonsRequired, r.abaPerCtn, fmtPct(r.abaExcess), r.abaRequired, r.transPerCtn, fmtPct(r.transExcess), r.transRequired]; }), 'Packing_Stickers_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.stickerRows,
+          totalRow: ['', 'TOTAL', fmtNum(sCtn), '', '', fmtNum(sAba), '', '', fmtNum(sTrn)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' },
+            { header: 'Cartons Required', align: 'right', render: function (r) { return fmtNum(r.cartonsRequired); } },
+            { header: 'ABA Security Sticker / Ctn', align: 'right', render: function (r) { return fmtNum(r.abaPerCtn); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.abaExcess); } },
+            { header: 'ABA Security Sticker Required (pcs)', align: 'right', render: function (r) { return fmtNum(r.abaRequired); } },
+            { header: 'Transparent Sticker / Ctn', align: 'right', render: function (r) { return fmtNum(r.transPerCtn); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.transExcess); } },
+            { header: 'Transparent Sticker Required (pcs)', align: 'right', render: function (r) { return fmtNum(r.transRequired); } }
+          ]
+        }))
+      );
+    }
+
+    function PaxarTab(props) {
+      var data = useMemo(function () { return computePaxar(props.lines, props.excess, props.settings); }, [props.lines, props.excess, props.settings]);
+      var ex = props.excess, setEx = props.setExcess;
+      var _msg = useState(null), msg = _msg[0], setMsg = _msg[1];
+
+      function simpleCard(title, rows, exKey, withSize, withMeta, filePrefix) {
+        var totG = rows.reduce(function (s, r) { return s + r.garments; }, 0);
+        var totR = rows.reduce(function (s, r) { return s + r.required; }, 0);
+        var cols = [
+          { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+          { header: 'Style No', key: 'style' }
+        ];
+        if (withSize) cols.push({ header: 'Size', key: 'size' });
+        cols.push(
+          { header: 'Label Code', key: 'labelCode' },
+          { header: 'Garments (pcs)', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+          { header: 'Pcs / Garment', align: 'right', render: function (r) { return fmtNum(r.pcsPerGarment); } },
+          { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+          { header: 'Required (pcs)', align: 'right', render: function (r) { return fmtNum(r.required); } }
+        );
+        if (withMeta) {
+          cols.push(
+            { header: 'DEPARTMENT', key: 'department', className: 'meta-cell' },
+            { header: 'SIZE GROUP', key: 'sizeGroup', className: 'meta-cell' },
+            { header: 'APPAREL / NON-APPAREL', key: 'apparelNonApparel', className: 'meta-cell' },
+            { header: 'PTN', key: 'ptn', className: 'meta-cell' }
+          );
+        }
+        var totRow = ['', 'TOTAL'];
+        if (withSize) totRow.push('');
+        totRow.push('', fmtNum(totG), '', '', fmtNum(totR));
+        if (withMeta) totRow.push('', '', '', '');
+
+        return h(TableCard, {
+          title: title,
+          controls: h(ExcessInput, { value: ex[exKey], onChange: function (v) { setEx(exKey, v); } }),
+          onDownload: function () {
+            var hdrs = cols.map(function (c) { return c.header; });
+            var xRows = rows.map(function (r, i) {
+              var arr = [i + 1, r.style];
+              if (withSize) arr.push(r.size || '');
+              arr.push(r.labelCode, r.garments, r.pcsPerGarment, fmtPct(r.excess), r.required);
+              if (withMeta) arr.push(r.department || '', r.sizeGroup || '', r.apparelNonApparel || '', r.ptn || '');
+              return arr;
+            });
+            exportSingleTable(filePrefix, hdrs, xRows, filePrefix + '_' + fmtDDMMMYYYY() + '.xlsx');
+          }
+        }, h(DataTable, { rows: rows, totalRow: totRow, cols: cols }));
+      }
+
+      var aeTotG = data.aePosRows.reduce(function (s, r) { return s + r.garments; }, 0);
+      var aeTotR = data.aePosRows.reduce(function (s, r) { return s + r.required; }, 0);
+      var rtTotG = data.returnTagRows.reduce(function (s, r) { return s + r.orderQty; }, 0);
+      var rtTotR = data.returnTagRows.reduce(function (s, r) { return s + r.required; }, 0);
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' },
+          h('h2', { className: 'page-title' }, 'PAXAR ITEM - Trace, Care, Woven Labels, AE-POS-G001 & AMZ-POS-G002 (Return Tag)'),
+          h('button', {
+            className: 'btn-primary',
+            onClick: function () {
+              exportPaxar(props.lines, props.excess, props.settings, props.manual).then(function (res) { setMsg(res); });
+            }
+          }, 'Create ASIN')
+        ),
+        msg && h('div', { className: msg.ok ? 'alert-ok' : 'alert-err' }, msg.msg),
+        h('div', { className: 'note-strip' }, 'Required = garments × pcs per garment (Settings) × (1 + excess %), rounded up. Type the excess % in the yellow cell above each table (default 0%).'),
+        simpleCard('1. Trace Label - by Style', data.traceRows, 'traceLabel', false, false, 'Paxar_Trace'),
+        simpleCard('2. Care Label - by Style / Size', data.careRows, 'careLabel', true, false, 'Paxar_Care'),
+        simpleCard('3. Woven Main Label - by Style', data.wovenMainRows, 'wovenMainLabel', false, false, 'Paxar_Woven_Main'),
+        simpleCard('4. Woven Size & CO Label - by Style / Size', data.wovenSizeCoRows, 'wovenSizeCoLabel', true, true, 'Paxar_Woven_Size_CO'),
+        simpleCard('5. Woven Main & Size Label - by Style / Size', data.wovenMainSizeRows, 'wovenMainSizeLabel', true, true, 'Paxar_Woven_Main_Size'),
+        h(TableCard, {
+          title: '6. AE-POS-G001 - by Style',
+          controls: h(ExcessInput, { value: ex.aePosG001, onChange: function (v) { setEx('aePosG001', v); } }),
+          onDownload: function () { exportSingleTable('AE-POS-G001', ['No.', 'Style', 'Label Code', 'Order Qty', 'Consumption (Pcs / Garment)', 'Excess %', 'Final Requirement Qty'], data.aePosRows.map(function (r, i) { return [i + 1, r.style, r.labelCode, r.garments, r.pcsPerGarment, fmtPct(r.excess), r.required]; }), 'Paxar_AE_POS_G001_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: data.aePosRows,
+          totalRow: ['', 'TOTAL', '', fmtNum(aeTotG), '', '', fmtNum(aeTotR)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style', key: 'style' }, { header: 'Label Code', key: 'labelCode' },
+            { header: 'Order Qty', align: 'right', render: function (r) { return fmtNum(r.garments); } },
+            { header: 'Consumption (Pcs / Garment)', align: 'right', render: function (r) { return fmtNum(r.pcsPerGarment); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Final Requirement Qty', align: 'right', render: function (r) { return fmtNum(r.required); } }
+          ]
+        })),
+        h(TableCard, {
+          title: '7. AMZ-POS-G002 (Return Tag) - by Style / Color / Size',
+          controls: h(ExcessInput, { value: ex.amzPosG002, onChange: function (v) { setEx('amzPosG002', v); } }),
+          onDownload: function () { exportSingleTable('AMZ-POS-G002', ['No.', 'Style', 'Label Code', 'Color Short Form', 'Size Short Form', 'UPC', 'ASIN', 'Order Qty', 'Consumption', 'Excess %', 'Final Requirement Qty', 'STYLE_COLOR_SIZE'], data.returnTagRows.map(function (r, i) { return [i + 1, r.style, r.labelCode, r.colorShort, r.sizeShort, String(r.upc || ''), String(r.asin || ''), r.orderQty, r.consumption, fmtPct(r.excess), r.required, r.styleColorSize]; }), 'Paxar_Return_Tag_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          virtual: true,
+          rows: data.returnTagRows,
+          totalRow: ['', 'TOTAL', '', '', '', '', '', fmtNum(rtTotG), '', '', fmtNum(rtTotR), ''],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style', key: 'style' }, { header: 'Label Code', key: 'labelCode' },
+            { header: 'Color Short Form', key: 'colorShort' }, { header: 'Size Short Form', key: 'sizeShort' },
+            { header: 'UPC', key: 'upc' }, { header: 'ASIN', key: 'asin' },
+            { header: 'Order Qty', align: 'right', render: function (r) { return fmtNum(r.orderQty); } },
+            { header: 'Consumption', align: 'right', render: function (r) { return fmtNum(r.consumption); } },
+            { header: 'Excess %', align: 'right', render: function (r) { return fmtPct(r.excess); } },
+            { header: 'Final Requirement Qty', align: 'right', render: function (r) { return fmtNum(r.required); } },
+            { header: 'STYLE_COLOR_SIZE', key: 'styleColorSize' }
+          ]
+        }))
+      );
+    }
+
+    function FobTab(props) {
+      var fw = useMemo(function () { return computeFobWash(props.lines); }, [props.lines]);
+      var cur = props.settings.currencyLabel || 'USD';
+      var totQty = fw.fobRows.reduce(function (s, r) { return s + r.qty; }, 0);
+      var totFob = fw.fobRows.reduce(function (s, r) { return s + r.totalFob; }, 0);
+      var avgFob = totQty > 0 ? totFob / totQty : 0;
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' }, h('h2', { className: 'page-title' }, 'FOB CHART - Style / Color wise')),
+        h('div', { className: 'note-strip' }, 'Total FOB = order qty × FOB per pc (master). FOB/pc shown is the weighted average for that Style/Color.'),
+        h(TableCard, {
+          title: 'FOB Summary',
+          onDownload: function () { exportSingleTable('FOB Chart', ['No.', 'Style No', 'Color', 'Order Qty (pcs)', 'FOB / pc (' + cur + ')', 'Total FOB (' + cur + ')'], fw.fobRows.map(function (r, i) { return [i + 1, r.style, r.color, r.qty, Number(r.fobPerPc.toFixed(4)), Number(r.totalFob.toFixed(2))]; }), 'FOB_Chart_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: fw.fobRows,
+          totalRow: ['', 'TOTAL', '', fmtNum(totQty), fmtNum(avgFob, 4), fmtNum(totFob, 2)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Color', key: 'color' },
+            { header: 'Order Qty (pcs)', align: 'right', render: function (r) { return fmtNum(r.qty); } },
+            { header: 'FOB / pc (' + cur + ')', align: 'right', render: function (r) { return fmtNum(r.fobPerPc, 4); } },
+            { header: 'Total FOB (' + cur + ')', align: 'right', render: function (r) { return fmtNum(r.totalFob, 2); } }
+          ]
+        }))
+      );
+    }
+
+    function WashTab(props) {
+      var fw = useMemo(function () { return computeFobWash(props.lines); }, [props.lines]);
+      var cur = props.settings.currencyLabel || 'USD', basis = props.settings.washCostBasis || 12;
+      var totQty = fw.washRows.reduce(function (s, r) { return s + r.qty; }, 0);
+      var totWash = fw.washRows.reduce(function (s, r) { return s + r.totalWash; }, 0);
+      var avgWash = totQty > 0 ? totWash / totQty : 0;
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' }, h('h2', { className: 'page-title' }, 'WASH COST CHART - Style / Color wise')),
+        h('div', { className: 'note-strip' }, 'Total wash = order qty × wash cost per ' + basis + ' pcs ÷ ' + basis + '. Wash basis is set on Settings.'),
+        h(TableCard, {
+          title: 'Wash Cost Summary',
+          onDownload: function () { exportSingleTable('Wash Cost', ['No.', 'Style No', 'Color', 'Order Qty (pcs)', 'Wash Cost / ' + basis + ' pcs (' + cur + ')', 'Wash Cost / pc (' + cur + ')', 'Total Wash Cost (' + cur + ')'], fw.washRows.map(function (r, i) { return [i + 1, r.style, r.color, r.qty, Number(r.washPer12.toFixed(2)), Number(r.washPerPc.toFixed(4)), Number(r.totalWash.toFixed(2))]; }), 'Wash_Cost_Chart_' + fmtDDMMMYYYY() + '.xlsx'); }
+        }, h(DataTable, {
+          rows: fw.washRows,
+          totalRow: ['', 'TOTAL', '', fmtNum(totQty), '', fmtNum(avgWash, 4), fmtNum(totWash, 2)],
+          cols: [
+            { header: 'No.', align: 'center', width: '6%', className: 'col-no', render: function (_, i) { return i + 1; } },
+            { header: 'Style No', key: 'style' }, { header: 'Color', key: 'color' },
+            { header: 'Order Qty (pcs)', align: 'right', render: function (r) { return fmtNum(r.qty); } },
+            { header: 'Wash Cost / ' + basis + ' pcs (' + cur + ')', align: 'right', render: function (r) { return fmtNum(r.washPer12, 2); } },
+            { header: 'Wash Cost / pc (' + cur + ')', align: 'right', render: function (r) { return fmtNum(r.washPerPc, 4); } },
+            { header: 'Total Wash Cost (' + cur + ')', align: 'right', render: function (r) { return fmtNum(r.totalWash, 2); } }
+          ]
+        }))
+      );
+    }
+
+    // ============================================================
+    // 10. SETTINGS TAB
+    // ============================================================
+    function SettingsTab(props) {
+      var s = props.settings, setSettings = props.setSettings;
+      var _test = useState(null), testRes = _test[0], setTestRes = _test[1];
+
+      function upd(k, v, isNum) {
+        setSettings(function (prev) {
+          var next = Object.assign({}, prev);
+          if (isNum) {
+            var n = Number(v);
+            next[k] = isFinite(n) ? n : 0;
+          } else {
+            next[k] = v;
+          }
+          return next;
+        });
+      }
+
+      var numFields = [
+        { k: 'consumptionBasis', label: 'Consumption basis (pcs) — fabric yards in master are per this many garments' },
+        { k: 'washCostBasis', label: 'Wash cost basis (pcs) — wash cost in master is per this many garments' },
+        { k: 'zippersPerGarment', label: 'Zippers per garment' },
+        { k: 'cartonsPerGumTapeRoll', label: 'Cartons packed with one roll of gum tape' },
+        { k: 'tex80MetersPerCone', label: 'Tex 80 thread, meters in one cone' },
+        { k: 'tex60MetersPerCone', label: 'Tex 60 thread, meters in one cone' },
+        { k: 'tex27MetersPerCone', label: 'Tex 27 thread, meters in one cone' },
+        { k: 'labelsPerGarment', label: 'Labels per garment (trace, care, woven labels)' }
+      ];
+      var strFields = [
+        { k: 'currencyLabel', label: 'Currency label (FOB / wash cost)', w: '90px' },
+        { k: 'vendorName', label: 'Vendor name (YKK export)', w: '260px' },
+        { k: 'orderPlacedBy', label: 'Order placed by (YKK export)', w: '200px' },
+        { k: 'ultimateBuyerName', label: 'Ultimate buyer name (YKK export)', w: '180px' },
+        { k: 'exportRegion', label: 'Export in USA or EU (YKK export)', w: '90px' }
+      ];
+
+      return h('div', null,
+        h('div', { className: 'page-title-row' },
+          h('h2', { className: 'page-title' }, 'SETTINGS'),
+          h('div', { className: 'controls-row' },
+            h('button', { className: 'btn-secondary', onClick: function () { setTestRes(runSelfTest()); } }, 'Self test'),
+            h('button', {
+              className: 'btn-danger',
+              onClick: function () { if (window.confirm('Reset all settings to defaults?')) setSettings(DEFAULT_SETTINGS); }
+            }, 'Reset defaults')
+          )
+        ),
+        h('div', { className: 'note-strip' }, 'Edit calculation constants, supplier form defaults, and thread wastage tiers. All changes are saved in this browser.'),
+        testRes && h('div', { className: testRes.passed ? 'alert-ok' : 'alert-err' },
+          h('strong', null, testRes.passed ? 'Self test PASSED:' : 'Self test FAILED:'),
+          h('ul', { style: { margin: '6px 0 0 18px', padding: 0 } }, testRes.details.map(function (d, i) { return h('li', { key: i }, d); }))
+        ),
+        h('div', { className: 'card' },
+          h('h3', { className: 'section-title', style: { marginBottom: '12px' } }, 'Calculation Constants & Supplier Defaults'),
+          numFields.map(function (f) {
+            return h('div', { key: f.k, style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', maxWidth: '720px', padding: '5px 0', borderBottom: '1px solid #F1F5F9', fontSize: '10pt' } },
+              h('span', null, f.label),
+              h('input', { type: 'number', className: 'yellow-input', style: { width: '90px', textAlign: 'right' }, value: s[f.k], onChange: function (e) { upd(f.k, e.target.value, true); } })
+            );
+          }),
+          strFields.map(function (f) {
+            return h('div', { key: f.k, style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', maxWidth: '720px', padding: '5px 0', borderBottom: '1px solid #F1F5F9', fontSize: '10pt' } },
+              h('span', null, f.label),
+              h('input', { type: 'text', className: 'yellow-input', style: { width: f.w }, value: s[f.k], onChange: function (e) { upd(f.k, e.target.value, false); } })
+            );
+          })
+        ),
+        h('div', { className: 'card' },
+          h('h3', { className: 'section-title', style: { marginBottom: '10px' } }, 'Thread Wastage Tiers'),
+          h('table', { className: 'data-table', style: { maxWidth: '460px' } },
+            h('thead', null, h('tr', null, h('th', { className: 'text-right' }, 'Garment qty is up to (pcs)'), h('th', { className: 'text-right' }, 'Wastage %'))),
+            h('tbody', null, s.wastageTiers.map(function (t, idx) {
+              var isLast = t.upTo >= 1000000000;
+              return h('tr', { key: idx },
+                h('td', { className: 'text-right' }, isLast ? 'above 15,000' : h('input', {
+                  type: 'number', className: 'yellow-input', style: { width: '110px', textAlign: 'right', height: '24px' },
+                  value: t.upTo,
+                  onChange: function (e) {
+                    var v = Number(e.target.value);
+                    setSettings(function (prev) {
+                      var tiers = prev.wastageTiers.slice();
+                      tiers[idx] = { upTo: isFinite(v) ? v : 0, wastage: tiers[idx].wastage };
+                      return Object.assign({}, prev, { wastageTiers: tiers });
+                    });
+                  }
+                })),
+                h('td', { className: 'text-right' }, h('input', {
+                  type: 'number', className: 'yellow-input', style: { width: '90px', textAlign: 'right', height: '24px' },
+                  value: Math.round(t.wastage * 100),
+                  onChange: function (e) {
+                    var v = Number(e.target.value);
+                    setSettings(function (prev) {
+                      var tiers = prev.wastageTiers.slice();
+                      tiers[idx] = { upTo: tiers[idx].upTo, wastage: isFinite(v) && v >= 0 ? v / 100 : 0 };
+                      return Object.assign({}, prev, { wastageTiers: tiers });
+                    });
+                  }
+                }), ' %')
+              );
+            }))
+          )
+        )
+      );
+    }
+
+    // ============================================================
+    // 11. MAIN APP
+    // ============================================================
+    var TABS = [
+      { id: 'order-input', label: 'Order Input' },
+      { id: 'fabric', label: 'Fabric' },
+      { id: 'trims', label: 'Trims' },
+      { id: 'elastic', label: 'Elastic' },
+      { id: 'thread', label: 'Thread' },
+      { id: 'packing', label: 'Packing' },
+      { id: 'paxar-labels', label: 'Paxar Labels' },
+      { id: 'fob', label: 'FOB' },
+      { id: 'wash', label: 'Wash' },
+      { id: 'master-data', label: 'Master Data' },
+      { id: 'settings', label: 'Settings' }
+    ];
+
+    function App() {
+      var _tab = useState('order-input'), activeTab = _tab[0], setActiveTab = _tab[1];
+      var _hydrated = useState(false), hydrated = _hydrated[0], setHydrated = _hydrated[1];
+      var _master = useState([]), masterRows = _master[0], setMasterRows = _master[1];
+      var _meta = useState(null), masterMeta = _meta[0], setMasterMeta = _meta[1];
+      var _order = useState(function () { return blankOrderRows(20); }), orderRows = _order[0], setOrderRows = _order[1];
+      var _manual = useState(DEFAULT_MANUAL), manual = _manual[0], setManual = _manual[1];
+      var _settings = useState(DEFAULT_SETTINGS), settings = _settings[0], setSettings = _settings[1];
+      var _excess = useState(DEFAULT_EXCESS), excess = _excess[0], setExcess = _excess[1];
+      var _mw = useState(null), manualWastage = _mw[0], setManualWastage = _mw[1];
+      var _eval = useState([]), evaluated = _eval[0], setEvaluated = _eval[1];
+      var _calc = useState(false), calculating = _calc[0], setCalculating = _calc[1];
+
+      // Load persisted data from IndexedDB on startup
+      useEffect(function () {
+        Promise.all([
+          dbGet('masterRows'), dbGet('masterMeta'), dbGet('orderRows'),
+          dbGet('manualEntry'), dbGet('settings'), dbGet('excess'), dbGet('manualThreadWastage')
+        ]).then(function (vals) {
+          if (Array.isArray(vals[0])) setMasterRows(vals[0]);
+          if (vals[1]) setMasterMeta(vals[1]);
+          if (Array.isArray(vals[2]) && vals[2].length) setOrderRows(vals[2]);
+          if (vals[3]) setManual(Object.assign({}, DEFAULT_MANUAL, vals[3]));
+          if (vals[4]) setSettings(Object.assign({}, DEFAULT_SETTINGS, vals[4]));
+          if (vals[5]) setExcess(Object.assign({}, DEFAULT_EXCESS, vals[5]));
+          if (vals[6] !== undefined) setManualWastage(vals[6]);
+          setHydrated(true);
+        });
+      }, []);
+
+      // Persist changes automatically
+      useEffect(function () { if (hydrated) dbSet('masterRows', masterRows); }, [hydrated, masterRows]);
+      useEffect(function () { if (hydrated && masterMeta) dbSet('masterMeta', masterMeta); }, [hydrated, masterMeta]);
+      useEffect(function () { if (hydrated) dbSet('orderRows', orderRows); }, [hydrated, orderRows]);
+      useEffect(function () { if (hydrated) dbSet('manualEntry', manual); }, [hydrated, manual]);
+      useEffect(function () { if (hydrated) dbSet('settings', settings); }, [hydrated, settings]);
+      useEffect(function () { if (hydrated) dbSet('excess', excess); }, [hydrated, excess]);
+      useEffect(function () { if (hydrated) dbSet('manualThreadWastage', manualWastage); }, [hydrated, manualWastage]);
+
+      var lookupInfo = useMemo(function () { return buildMasterLookup(masterRows); }, [masterRows]);
+
+      // Debounced 150ms calculation with progress bar for >300 active lines
+      useEffect(function () {
+        var activeCount = orderRows.filter(function (r) { return r.style.trim() !== ''; }).length;
+        if (activeCount > 300) setCalculating(true);
+        var timer = setTimeout(function () {
+          var res = evaluateOrderLines(orderRows, lookupInfo.map, settings);
+          setEvaluated(res);
+          setCalculating(false);
+        }, 150);
+        return function () { clearTimeout(timer); };
+      }, [orderRows, lookupInfo.map, settings]);
+
+      var missingCount = useMemo(function () {
+        return evaluated.filter(function (l) { return l.status === 'NOT IN MASTER'; }).length;
+      }, [evaluated]);
+
+      function updateExcess(key, val) {
+        setExcess(function (prev) { var n = Object.assign({}, prev); n[key] = val; return n; });
+      }
+
+      return h('div', null,
+        h('header', { className: 'top-header' },
+          h('div', { className: 'app-title' }, 'Master Order Requirement'),
+          h('div', { className: 'header-right' },
+            h('button', {
+              className: 'btn-secondary',
+              onClick: function () { exportEverything(evaluated, excess, settings, manualWastage); }
+            }, 'Download everything (.xlsx)'),
+            h('span', { className: 'master-chip ' + (masterRows.length ? 'chip-ok' : 'chip-empty') },
+              masterRows.length ? 'Master data: ' + fmtNum(masterRows.length) + ' rows' : 'Master data: not loaded'
+            )
+          )
+        ),
+        h('nav', { className: 'tab-bar' },
+          TABS.map(function (t) {
+            return h('button', {
+              key: t.id,
+              className: 'tab-btn' + (activeTab === t.id ? ' active' : ''),
+              onClick: function () { setActiveTab(t.id); }
+            },
+              t.label,
+              t.id === 'order-input' && missingCount > 0 && h('span', { className: 'tab-badge' }, missingCount)
+            );
+          })
+        ),
+        calculating && h('div', { className: 'calc-progress-wrap' }, h('div', { className: 'calc-progress-bar' })),
+        h('main', { className: 'main-container' },
+          activeTab === 'order-input' && h(OrderInputTab, { orderRows: orderRows, setOrderRows: setOrderRows, evaluated: evaluated, manual: manual, setManual: setManual }),
+          activeTab === 'fabric' && h(FabricTab, { lines: evaluated, excess: excess, setExcess: updateExcess }),
+          activeTab === 'trims' && h(TrimsTab, { lines: evaluated, excess: excess, setExcess: updateExcess, settings: settings }),
+          activeTab === 'elastic' && h(ElasticTab, { lines: evaluated, excess: excess, setExcess: updateExcess }),
+          activeTab === 'thread' && h(ThreadTab, { lines: evaluated, settings: settings, manualWastage: manualWastage, setManualWastage: setManualWastage }),
+          activeTab === 'packing' && h(PackingTab, { lines: evaluated, excess: excess, setExcess: updateExcess, settings: settings }),
+          activeTab === 'paxar-labels' && h(PaxarTab, { lines: evaluated, excess: excess, setExcess: updateExcess, settings: settings, manual: manual }),
+          activeTab === 'fob' && h(FobTab, { lines: evaluated, settings: settings }),
+          activeTab === 'wash' && h(WashTab, { lines: evaluated, settings: settings }),
+          activeTab === 'master-data' && h(MasterDataTab, { masterRows: masterRows, setMasterRows: setMasterRows, masterMeta: masterMeta, setMasterMeta: setMasterMeta, duplicateKeys: lookupInfo.duplicateKeys }),
+          activeTab === 'settings' && h(SettingsTab, { settings: settings, setSettings: setSettings })
+        ),
+        h('footer', { className: 'app-footer' }, 'All data stays in this browser.')
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+  })();
+  </script>
+</body>
+</html>
+```
